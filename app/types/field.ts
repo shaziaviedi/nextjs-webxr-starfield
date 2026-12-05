@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import type { Group, Vector3 } from 'three';
+import type { BodyCollider } from '../simulation/bodies/bodyColliders';
 
 // units are metres
 export type Vec3 = [number, number, number];
@@ -99,6 +100,7 @@ export interface FieldMotionModel {
 
 export type FieldMotionContextValue = {
   model: FieldMotionModel;
+  colliders: readonly BodyCollider[];
   registerBody: (id: string, object: Group) => () => void; // returns unregister fn
 };
 

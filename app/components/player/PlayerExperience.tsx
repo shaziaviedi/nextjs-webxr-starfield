@@ -1,3 +1,4 @@
+import { MovementFeedback } from './MovementFeedback';
 import { DesktopPlayerControls } from '../controls/DesktopPlayerControls';
 import { OverviewControls } from '../controls/OverviewControls';
 import { PlayerManager } from './PlayerManager';
@@ -10,6 +11,7 @@ export function PlayerExperience() {
       <OverviewControls enabled={mode === 'overview'} />
       <DesktopPlayerControls />
       <PlayerManager />
+      <MovementFeedback />
     </>
   );
 }

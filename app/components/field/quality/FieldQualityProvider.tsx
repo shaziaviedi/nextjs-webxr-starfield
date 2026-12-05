@@ -2,6 +2,7 @@
 
 import type { Dispatch, ReactNode, SetStateAction } from 'react';
 import { createContext, useContext, useMemo, useState } from 'react';
+import type { GlowSelection } from '../../../data/bioluminescence';
 import type { FieldQuality, QualitySelection } from '../../../data/fieldQuality';
 
 export type FieldPerformance = {
@@ -14,6 +15,8 @@ export type FieldPerformance = {
 };
 type QualityContext = {
   selection: QualitySelection;
+  glow: GlowSelection;
+  setGlow: Dispatch<SetStateAction<GlowSelection>>;
   setSelection: Dispatch<SetStateAction<QualitySelection>>;
   quality: FieldQuality;
   autoQuality: FieldQuality;
@@ -26,12 +29,13 @@ type QualityContext = {
 const Context = createContext<QualityContext | null>(null);
 
 export function FieldQualityProvider({ children }: { children: ReactNode }) {
+  const [glow, setGlow] = useState<GlowSelection>('rich');
   const [selection, setSelection] = useState<QualitySelection>('auto');
   const [autoQuality, setAutoQuality] = useState<FieldQuality>('balanced');
   const [xrActive, setXRActive] = useState(false);
   const [performance, setPerformance] = useState<FieldPerformance | null>(null);
   const quality = xrActive ? 'low' : selection === 'auto' ? autoQuality : selection;
-  const value = useMemo(() => ({ selection, setSelection, quality, autoQuality, setAutoQuality, xrActive, setXRActive, performance, setPerformance }), [selection, quality, autoQuality, xrActive, performance]);
+  const value = useMemo(() => ({ selection, setSelection, glow, setGlow, quality, autoQuality, setAutoQuality, xrActive, setXRActive, performance, setPerformance }), [selection, glow, quality, autoQuality, xrActive, performance]);
   return <Context.Provider value={value}>{children}</Context.Provider>;
 }
 

@@ -28,6 +28,7 @@ export function createGravitySources(
       landingTolerance: settings.landingTolerance,
       ...body,
       ...overrides[body.id],
+      get radius() { return overrides[body.id]?.radius ?? body.radius; },
     };
     for (const key of ['radius', 'captureDistance', 'attractionStrength', 'maxCaptureVelocity', 'landingTolerance'] as const) {
       if (!Number.isFinite(source[key]) || source[key] <= 0) throw new RangeError(`Invalid gravity source ${body.id}: ${key}`);

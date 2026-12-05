@@ -1,0 +1,42 @@
+import { useFrame } from '@react-three/fiber';
+import { useEffect, useMemo, useRef } from 'react';
+import { AdditiveBlending, DoubleSide, Mesh } from 'three';
+import type { IUniform } from 'three';
+import { PARTICLE_TRAILS } from '../../../data/particleTrails';
+import { particleTrailHistory } from '../../../simulation/particleTrailHistory';
+import { createParticleTrailGeometry } from '../../../utils/particleTrailGeometry';
+import type { TrailParticleData } from '../../../utils/particleTrailGeometry';
+import { useFieldQuality } from '../quality/FieldQualityProvider';
+import { dustTrailVertexShader, streamTrailVertexShader, trailFragmentShader } from './trailShaders';
+
+export function ParticleTrails({ particles, uniforms, visibleCount, kind }: {
+  particles: TrailParticleData;
+  uniforms: Record<string, IUniform>;
+  visibleCount: number;
+  kind: 'dust' | 'stream';
+}) {
+  const { quality } = useFieldQuality();
+  const { stride, samples } = PARTICLE_TRAILS.quality[quality];
+  const geometry = useMemo(() => createParticleTrailGeometry(particles, stride, samples), [particles, stride, samples]);
+  const trailUniforms = useMemo(() => ({ ...uniforms, ...particleTrailHistory.uniforms }), [uniforms]);
+  const mesh = useRef<Mesh>(null);
+  useEffect(() => () => geometry.dispose(), [geometry]);
+  useFrame(() => {
+    geometry.instanceCount = Math.min(Math.ceil(visibleCount / stride), Math.ceil(particles.sizes.length / stride));
+    if (mesh.current) mesh.current.visible = particleTrailHistory.active;
+  });
+
+  return (
+    <mesh ref={mesh} geometry={geometry} frustumCulled={false} visible={false}>
+      <shaderMaterial
+        vertexShader={kind === 'dust' ? dustTrailVertexShader : streamTrailVertexShader}
+        fragmentShader={trailFragmentShader}
+        uniforms={trailUniforms}
+        transparent
+        depthWrite={false}
+        side={DoubleSide}
+        blending={AdditiveBlending}
+      />
+    </mesh>
+  );
+}

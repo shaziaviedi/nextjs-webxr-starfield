@@ -97,7 +97,7 @@ export const FIELD_STREAMS: FieldStreamConfig[] = [
   {
     // eye height, between lantern pair and violet cloud
     id: 'crossing',
-    count: 3900,
+    count: 6500,
     referenceCount: 1300,
     center: [0, 2.5, -6],
     radii: [14, 4],
@@ -121,7 +121,7 @@ export const FIELD_STREAMS: FieldStreamConfig[] = [
   {
     // way wider than the mass so it reads as the field bending, not an orbit
     id: 'mass-wake',
-    count: 2700,
+    count: 4500,
     referenceCount: 900,
     center: [0, 3, -13],
     radii: [9, 6],
@@ -143,7 +143,7 @@ export const FIELD_STREAMS: FieldStreamConfig[] = [
   {
     // almost vertical, left side
     id: 'standing-loop',
-    count: 2700,
+    count: 4185,
     referenceCount: 900,
     center: [-6, 2, 0],
     radii: [7, 9],

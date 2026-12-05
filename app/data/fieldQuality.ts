@@ -1,3 +1,5 @@
+import { BIOLUMINESCENCE } from './bioluminescence';
+
 export const FIELD_QUALITY = {
   low: { streams: 1, dust: 1 },
   balanced: { streams: 2, dust: 1.25 },
@@ -6,6 +8,8 @@ export const FIELD_QUALITY = {
 export type FieldQuality = keyof typeof FIELD_QUALITY;
 export type QualitySelection = FieldQuality | 'auto';
 
-export function particleCount(config: { count: number; referenceCount?: number }, kind: 'streams' | 'dust', quality: FieldQuality) {
-  return Math.min(config.count, Math.round((config.referenceCount ?? config.count) * FIELD_QUALITY[quality][kind]));
+export function particleCount(config: { id?: string; count: number; referenceCount?: number }, kind: 'streams' | 'dust', quality: FieldQuality) {
+  const density = quality === 'low' ? Math.min(1, BIOLUMINESCENCE.densityMultiplier)
+    : BIOLUMINESCENCE.densityMultiplier * (kind === 'streams' ? BIOLUMINESCENCE.streamDensity[config.id ?? ''] ?? 1 : 1);
+  return Math.min(config.count, Math.round((config.referenceCount ?? config.count) * FIELD_QUALITY[quality][kind] * density));
 }

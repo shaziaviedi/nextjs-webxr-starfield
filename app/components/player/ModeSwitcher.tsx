@@ -1,12 +1,11 @@
 'use client';
 
-import { useEffect, useRef, useSyncExternalStore } from 'react';
+import { useEffect, useRef } from 'react';
 import { FieldQualityControls } from '../field/quality/FieldQualityControls';
 import { usePlayers } from './PlayerProvider';
 
 export function ModeSwitcher() {
-  const { mode, setMode, localPlayer } = usePlayers();
-  const movement = useSyncExternalStore(localPlayer.subscribeState, localPlayer.getMovementSnapshot, localPlayer.getMovementSnapshot);
+  const { mode, setMode, muted, setMuted } = usePlayers();
   return (
     <section aria-label="Experience mode" style={{ position: 'absolute', top: 12, right: 12, zIndex: 10, padding: 10, maxWidth: 310, background: '#111e', color: 'white', fontSize: 13 }}>
       <div role="group" aria-label="Choose experience mode" style={{ display: 'flex', gap: 8 }}>
@@ -14,7 +13,7 @@ export function ModeSwitcher() {
         <button type="button" aria-pressed={mode === 'firstPerson'} onClick={() => setMode('firstPerson')} style={{ padding: '6px 10px', border: '1px solid currentColor' }}>First person</button>
       </div>
       <FieldQualityControls />
-      <output aria-label="Player state" style={{ display: 'block', marginTop: 8 }}>{movement.toUpperCase()}</output>
+      <button type="button" aria-pressed={muted} onClick={() => setMuted(!muted)} style={{ marginTop: 8, padding: '6px 10px', border: '1px solid currentColor' }}>{muted ? 'Unmute sound' : 'Mute sound'}</button>
       <p style={{ marginTop: 8 }}>{mode === 'overview' ? 'Left hold: repel · Right drag: orbit · Wheel: zoom' : 'WASD: move · Floating: Space up / Shift down · On planet: Space to detach · Esc: release mouse. Click for mouse-look; drag if lock is unavailable.'}</p>
       {process.env.NODE_ENV === 'development' && <PlayerDebug />}
     </section>

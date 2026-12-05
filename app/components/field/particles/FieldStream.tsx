@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import type { FieldStreamProps } from '../../../types/field';
 import { createStreamParticles } from '../../../utils/fieldParticles';
 import { particleFragmentShader, streamVertexShader } from './shaders';
+import { ParticleTrails } from './ParticleTrails';
 import { useFieldParticleUniforms } from './useFieldParticleUniforms';
 
 export function FieldStream({ config, visibleCount = config.count }: FieldStreamProps) {
@@ -30,23 +31,26 @@ export function FieldStream({ config, visibleCount = config.count }: FieldStream
   const uniforms = useFieldParticleUniforms(opacity, extraUniforms);
 
   return (
-    <points frustumCulled={false}>
-      <bufferGeometry drawRange={{ start: 0, count: visibleCount }}>
-        <bufferAttribute attach="attributes-position" args={[particles.positions, 3]} />
-        <bufferAttribute attach="attributes-aProgress" args={[particles.progress, 1]} />
-        <bufferAttribute attach="attributes-aOffset" args={[particles.offsets, 3]} />
-        <bufferAttribute attach="attributes-aSize" args={[particles.sizes, 1]} />
-        <bufferAttribute attach="attributes-aSeed" args={[particles.seeds, 1]} />
-        <bufferAttribute attach="attributes-aColor" args={[particles.colors, 3]} />
-      </bufferGeometry>
-      <shaderMaterial
-        vertexShader={streamVertexShader}
-        fragmentShader={particleFragmentShader}
-        uniforms={uniforms}
-        transparent
-        depthWrite={false}
-        blending={THREE.AdditiveBlending}
-      />
-    </points>
+    <>
+      <points frustumCulled={false}>
+        <bufferGeometry drawRange={{ start: 0, count: visibleCount }}>
+          <bufferAttribute attach="attributes-position" args={[particles.positions, 3]} />
+          <bufferAttribute attach="attributes-aProgress" args={[particles.progress, 1]} />
+          <bufferAttribute attach="attributes-aOffset" args={[particles.offsets, 3]} />
+          <bufferAttribute attach="attributes-aSize" args={[particles.sizes, 1]} />
+          <bufferAttribute attach="attributes-aSeed" args={[particles.seeds, 1]} />
+          <bufferAttribute attach="attributes-aColor" args={[particles.colors, 3]} />
+        </bufferGeometry>
+        <shaderMaterial
+          vertexShader={streamVertexShader}
+          fragmentShader={particleFragmentShader}
+          uniforms={uniforms}
+          transparent
+          depthWrite={false}
+          blending={THREE.AdditiveBlending}
+        />
+      </points>
+      <ParticleTrails particles={particles} uniforms={uniforms} visibleCount={visibleCount} kind="stream" />
+    </>
   );
 }

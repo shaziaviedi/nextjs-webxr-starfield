@@ -1,4 +1,5 @@
 import { DataTexture, FloatType, RGBAFormat, Vector2 } from 'three';
+import { BIOLUMINESCENCE } from '../data/bioluminescence';
 import type { InteractionSource, RepulsionSettings } from '../types/interaction';
 
 export const DEFAULT_REPULSION_SETTINGS: Readonly<RepulsionSettings> = {
@@ -28,7 +29,7 @@ export function createInteractionStore() {
   const freeIndices = new Set<number>();
   let nextIndex = 0;
   let capacity = 8;
-  // Two RGBA texels per source: world xyz/radius, then strength/padding.
+  // Two RGBA texels per source: world xyz/radius, then force/glow/age/padding.
   let data = new Float32Array(capacity * 8);
   const texture = new DataTexture(data, capacity * 2, 1, RGBAFormat, FloatType);
   texture.needsUpdate = true;
@@ -76,6 +77,7 @@ export function createInteractionStore() {
         data.set([...source.position, source.radius, 0, 0, 0, 0], index * 8);
         slots.set(source.id, slot);
       }
+      if (slot.retiring) data[slot.index * 8 + 6] = 0;
       // copy inputs so callers cannot move a source behind the registry
       slot.source = { ...source, position: [...source.position] };
       slot.retiring = false;
@@ -100,6 +102,8 @@ export function createInteractionStore() {
       if (!Number.isFinite(delta) || delta <= 0) return;
       const rise = -Math.expm1(-settings.activationSpeed * delta);
       const recover = -Math.expm1(-settings.recoverySpeed * delta);
+      const glowRise = -Math.expm1(-BIOLUMINESCENCE.glowActivationSpeed * delta);
+      const glowRecover = -Math.expm1(-3 * delta / BIOLUMINESCENCE.glowRecoveryDuration);
       let count = 0;
       for (const [id, slot] of slots) {
         const { source, index, retiring } = slot;
@@ -109,6 +113,11 @@ export function createInteractionStore() {
         const blend = target > current ? rise : recover;
         const strength = current + (target - current) * blend;
         data[offset + 4] = strength;
+        // Light has its own envelope; force recovery stays unchanged.
+        const glowTarget = Math.min(3, target);
+        const glow = data[offset + 5];
+        data[offset + 5] = glow + (glowTarget - glow) * (glowTarget > glow ? glowRise : glowRecover);
+        data[offset + 6] = Math.min(10, data[offset + 6] + delta);
 
         // fade at the release point instead of following later pointer movement
         if (source.active && !retiring) {
@@ -120,7 +129,7 @@ export function createInteractionStore() {
         // Below 0.01 mm, freeing the slot cannot produce a visible discontinuity.
         if (target === 0 && strength < 0.00001) {
           data[offset + 4] = 0;
-          if (retiring) {
+          if (retiring && data[offset + 5] < 0.00001) {
             slots.delete(id);
             freeIndices.add(index);
             while (nextIndex > 0 && freeIndices.delete(nextIndex - 1)) nextIndex--;

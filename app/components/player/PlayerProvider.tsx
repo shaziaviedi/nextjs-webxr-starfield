@@ -13,6 +13,8 @@ type PlayerContextValue = {
   registry: PlayerRegistry;
   localPlayer: Player;
   mode: ExperienceMode;
+  muted: boolean;
+  setMuted: (muted: boolean) => void;
   setMode: (mode: ExperienceMode) => void;
 };
 const PlayerContext = createContext<PlayerContextValue | null>(null);
@@ -25,13 +27,14 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     registry.register(localPlayer);
     return { registry, localPlayer };
   });
+  const [muted, setMuted] = useState(false);
   const [mode, setModeState] = useState<ExperienceMode>('overview');
   const setMode = useCallback((next: ExperienceMode) => {
     runtime.localPlayer.velocity.set(0, 0, 0);
     runtime.localPlayer.desiredVelocity.set(0, 0, 0);
     setModeState(next);
   }, [runtime]);
-  const value = useMemo(() => ({ ...runtime, mode, setMode }), [runtime, mode, setMode]);
+  const value = useMemo(() => ({ ...runtime, mode, setMode, muted, setMuted }), [runtime, mode, setMode, muted]);
   return <PlayerContext.Provider value={value}>{children}</PlayerContext.Provider>;
 }
 

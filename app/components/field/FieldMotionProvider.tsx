@@ -2,11 +2,17 @@
 // each frame we step the model and copy positions over
 
 import { useFrame } from '@react-three/fiber';
+import { useXR } from '@react-three/xr';
 import type { RefObject } from 'react';
 import { createContext, useCallback, useContext, useLayoutEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { BODY_INTERACTION } from '../../data/bodyInteraction';
+import { CONTEXTUAL_SCALE } from '../../data/contextualScale';
 import { FIELD_BODIES } from '../../data/fieldBodies';
+import { PLANET_GRAVITY, PLAYER_SETTINGS } from '../../data/player';
+import { createContextualPlanetScale } from '../../simulation/bodies/contextualScale';
+import { createGravitySources } from '../../simulation/player/gravity';
+import { usePlayers } from '../player/PlayerProvider';
 import { createBodyColliders } from '../../simulation/bodies/bodyColliders';
 import { createKinematicModel } from '../../simulation/bodies/kinematicModel';
 import { createResponsiveMotionModel } from '../../simulation/bodies/responsiveMotionModel';
@@ -22,6 +28,12 @@ export function FieldMotionProvider({ nodes, children }: FieldMotionProviderProp
     const radii = new Map(createBodyColliders(FIELD_BODIES, base).map((body) => [body.id, body.radius]));
     return createResponsiveMotionModel(base, nodes, interactionStore, BODY_INTERACTION, radii);
   }, [nodes]);
+  const { localPlayer, mode } = usePlayers();
+  const session = useXR((state) => state.session);
+  const contextual = useMemo(() => createContextualPlanetScale(
+    createGravitySources(createBodyColliders(FIELD_BODIES, model), PLAYER_SETTINGS, PLANET_GRAVITY),
+    CONTEXTUAL_SCALE, PLAYER_SETTINGS,
+  ), [model]);
   const bodies = useRef(new Map<string, THREE.Group>());
 
   const registerBody = useCallback(
@@ -44,7 +56,12 @@ export function FieldMotionProvider({ nodes, children }: FieldMotionProviderProp
     });
   }, -2);
 
-  const value = useMemo(() => ({ model, registerBody }), [model, registerBody]);
+  useFrame((_, delta) => {
+    contextual.step(localPlayer, delta, mode === 'firstPerson' && !session);
+    bodies.current.forEach((object, id) => object.scale.setScalar(contextual.getScale(id)));
+  }, -1);
+
+  const value = useMemo(() => ({ model, registerBody, colliders: contextual.colliders }), [model, registerBody, contextual]);
 
   return <FieldMotionContext.Provider value={value}>{children}</FieldMotionContext.Provider>;
 }
@@ -63,4 +80,10 @@ export function useFieldMotionModel() {
   const context = useContext(FieldMotionContext);
   if (!context) throw new Error('useFieldMotionModel requires FieldMotionProvider');
   return context.model;
+}
+
+export function useFieldColliders() {
+  const context = useContext(FieldMotionContext);
+  if (!context) throw new Error('useFieldColliders requires FieldMotionProvider');
+  return context.colliders;
 }

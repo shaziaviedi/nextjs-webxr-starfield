@@ -266,6 +266,7 @@ export function createPlayerLocomotion(
         releaseSupport(player, state);
         return;
       }
+      anchor.radius = gravityById.get(anchor.id)!.radius;
       bodyVelocity.copy(state.bodyVelocities.get(anchor.id)!);
     } else {
       if (!resolveExternal?.('player', anchor.id, center)) {

@@ -44,7 +44,7 @@ test('quality budgets increase streams preferentially and never exceed allocated
     const streams = FIELD_STREAMS.reduce((sum, c) => sum + particleCount(c, 'streams', quality), 0);
     return dust + streams;
   });
-  assert.deepEqual(totals, [12100, 21200, 31300]);
+  assert.deepEqual(totals, [12100, 25450, 37185]);
   FIELD_STREAMS.forEach((config) => assert.equal(particleCount(config, 'streams', 'high'), config.count));
   DUST_VOLUMES.forEach((config) => assert.equal(particleCount(config, 'dust', 'high'), config.count));
 });
