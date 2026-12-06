@@ -1,0 +1,113 @@
+{
+  "url": "https://nextjs-webxr-3g6a.vercel.app/",
+  "status": 200,
+  "https": true,
+  "server": "Vercel",
+  "hsts": "max-age=63072000; includeSubDomains; preload",
+  "landingPresent": true,
+  "assets": [
+    {
+      "url": "https://nextjs-webxr-3g6a.vercel.app/_next/static/media/797e433ab948586e-s.p.29207c2f.woff2",
+      "status": 200,
+      "bytes": 41933,
+      "developmentDiagnostics": false
+    },
+    {
+      "url": "https://nextjs-webxr-3g6a.vercel.app/_next/static/media/caa3a2e1cccd8315-s.p.3b6cae6d.woff2",
+      "status": 200,
+      "bytes": 52690,
+      "developmentDiagnostics": false
+    },
+    {
+      "url": "https://nextjs-webxr-3g6a.vercel.app/_next/static/chunks/75c81da0c4edfdeb.css",
+      "status": 200,
+      "bytes": 17368,
+      "developmentDiagnostics": false
+    },
+    {
+      "url": "https://nextjs-webxr-3g6a.vercel.app/_next/static/chunks/d94438c4941d6b25.css",
+      "status": 200,
+      "bytes": 5033,
+      "developmentDiagnostics": false
+    },
+    {
+      "url": "https://nextjs-webxr-3g6a.vercel.app/_next/static/chunks/5d42197f764f004e.js",
+      "status": 200,
+      "bytes": 16708,
+      "developmentDiagnostics": false
+    },
+    {
+      "url": "https://nextjs-webxr-3g6a.vercel.app/_next/static/chunks/a824b1fe37cd1cdb.js",
+      "status": 200,
+      "bytes": 85592,
+      "developmentDiagnostics": false
+    },
+    {
+      "url": "https://nextjs-webxr-3g6a.vercel.app/_next/static/chunks/32b4d63e10d31351.js",
+      "status": 200,
+      "bytes": 176567,
+      "developmentDiagnostics": false
+    },
+    {
+      "url": "https://nextjs-webxr-3g6a.vercel.app/_next/static/chunks/bde2681a4d413f9f.js",
+      "status": 200,
+      "bytes": 76887,
+      "developmentDiagnostics": false
+    },
+    {
+      "url": "https://nextjs-webxr-3g6a.vercel.app/_next/static/chunks/turbopack-eedcdd00576f0b10.js",
+      "status": 200,
+      "bytes": 10321,
+      "developmentDiagnostics": false
+    },
+    {
+      "url": "https://nextjs-webxr-3g6a.vercel.app/_next/static/chunks/331bcca48c789d08.js",
+      "status": 200,
+      "bytes": 32633,
+      "developmentDiagnostics": false
+    },
+    {
+      "url": "https://nextjs-webxr-3g6a.vercel.app/_next/static/chunks/09d433e44e8473da.js",
+      "status": 200,
+      "bytes": 254,
+      "developmentDiagnostics": false
+    },
+    {
+      "url": "https://nextjs-webxr-3g6a.vercel.app/_next/static/chunks/0bf02b1c0b62a17d.js",
+      "status": 200,
+      "bytes": 745705,
+      "developmentDiagnostics": false
+    },
+    {
+      "url": "https://nextjs-webxr-3g6a.vercel.app/_next/static/chunks/4818e873ea131936.js",
+      "status": 200,
+      "bytes": 411572,
+      "developmentDiagnostics": false
+    },
+    {
+      "url": "https://nextjs-webxr-3g6a.vercel.app/_next/static/chunks/a6dad97d9634a72d.js",
+      "status": 200,
+      "bytes": 112594,
+      "developmentDiagnostics": false
+    }
+  ],
+  "note": "HTTP/asset checks do not verify Vercel CI logs, WebGL execution, WebXR, or Quest hardware.",
+  "commitStatus": {
+    "commit": "f5e6fa8",
+    "state": "success",
+    "statuses": [
+      {
+        "context": "Vercel \u2013 nextjs-webxr-3g6a",
+        "state": "success",
+        "description": "Deployment has completed",
+        "target_url": "https://vercel.com/xr-project/nextjs-webxr-3g6a/GG77guLhUxs19Fg8x77fcoqdXePw"
+      },
+      {
+        "context": "Vercel \u2013 nextjs-webxr-4uvm",
+        "state": "success",
+        "description": "Deployment has completed",
+        "target_url": "https://vercel.com/xr-project/nextjs-webxr-4uvm/5MayrYZsvGUEozdgKwwqU1q6czKG"
+      }
+    ]
+  }
+}

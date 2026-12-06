@@ -50,7 +50,7 @@ export function XRInputMonitor({ runtime }: { runtime: ReturnType<typeof createX
       `Interaction sources: ${status.sourceCount} · Quality: ${quality}`,
       performance ? `${performance.meanMs.toFixed(1)} ms / p95 ${performance.p95Ms.toFixed(1)} · ${performance.targetHz ?? '?'} Hz target` : 'Frame timing: warming up',
       `Draws: ${gl.info.render.calls} · Geometry: ${gl.info.memory.geometries} · Textures: ${gl.info.memory.textures} · Shader errors: ${renderDiagnostics.shaderErrors}`,
-      ...mappings].join('\n'));
+      ...mappings, ...(renderDiagnostics.entryError ? [`XR entry: ${renderDiagnostics.entryError}`] : [])].join('\n'));
   });
   if (!enabled) return null;
   if (!session) return <Html fullscreen calculatePosition={(_, __, size) => [size.width / 2, size.height / 2]} style={{ pointerEvents: 'none' }}><pre style={{ position: 'absolute', right: 16, bottom: 16, color: '#ddd', background: '#090910', padding: 12, fontSize: 13 }}>{text}</pre></Html>;

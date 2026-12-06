@@ -9,6 +9,11 @@ import { PARTICLE_TRAILS } from '../app/data/particleTrails';
 import { createStreamParticles } from '../app/utils/fieldParticles';
 import { createParticleTrailGeometry } from '../app/utils/particleTrailGeometry';
 import { streamTrailVertexShader } from '../app/components/field/particles/trailShaders';
+import { Matrix4, Vector3 } from 'three';
+import { createInteractionStore } from '../app/simulation/interactionStore';
+import { createXRInteractions } from '../app/simulation/xr/xrInteractions';
+import { createXRLocomotion } from '../app/simulation/xr/xrLocomotion';
+import { Player } from '../app/simulation/player/Player';
 
 test('native XR frame budgets use reported refresh rates and never assume Quest capabilities', () => {
   for (const rate of [72, 80, 90, 120]) assert.equal(xrFrameBudget(rate)?.targetMs, 1000 / rate);
@@ -54,4 +59,20 @@ test('session requests only floor tracking plus optional hands and leaves native
   assert.equal(XR_SESSION_OPTIONS.handTracking, true);
   assert.equal(XR_SESSION_OPTIONS.frameRate, false);
   for (const key of ['bodyTracking', 'anchors', 'meshDetection', 'planeDetection', 'depthSensing', 'hitTest', 'domOverlay', 'layers', 'offerSession', 'enterGrantedSession'] as const) assert.equal(XR_SESSION_OPTIONS[key], false);
+});
+
+test('synthetic-position acceptance is explicit and native tracking-loss guards stay enabled by default', () => {
+  const pose = { transform: { position: { x: 0, y: 1.6, z: 0 }, orientation: { x: 0, y: 0, z: 0, w: 1 } }, emulatedPosition: true } as XRPose;
+  const reference = {} as XRReferenceSpace;
+  const frame = { getViewerPose: () => pose } as unknown as XRFrame;
+  for (const allow of [false, true]) {
+    const registry = createInteractionStore();
+    const interactions = createXRInteractions(registry, undefined, allow);
+    interactions.step(frame, reference, new Matrix4(), [], 1 / 72);
+    assert.equal(interactions.getStatus().bodyTracked, allow);
+    const player = new Player({ id: 'test', ownership: 'local', position: new Vector3() });
+    const locomotion = createXRLocomotion(player, undefined, allow);
+    assert.equal(locomotion.beforeStep(pose, undefined, undefined, 1 / 72, true), allow);
+    assert.equal(player.input.suspended, !allow);
+  }
 });

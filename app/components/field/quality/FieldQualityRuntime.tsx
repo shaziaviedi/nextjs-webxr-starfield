@@ -15,7 +15,10 @@ export function FieldQualityRuntime() {
   useEffect(() => { governor.reset(); setXRQuality('quest'); }, [selection, session, frameRate, governor, setXRQuality]);
   const sampling = useRef({ warmup: 0, elapsed: 0, frames: [] as number[] });
   useEffect(() => { setXRActive(Boolean(session)); }, [session, setXRActive]);
-  useEffect(() => { sampling.current = { warmup: 0, elapsed: 0, frames: [] }; }, [selection, quality, session, frameRate]);
+  useEffect(() => {
+    sampling.current = { warmup: 0, elapsed: 0, frames: [] };
+    setPerformance(null);
+  }, [selection, quality, session, frameRate, setPerformance]);
 
   useFrame(({ gl }, delta) => {
     const sample = sampling.current;

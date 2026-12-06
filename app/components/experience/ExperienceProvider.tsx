@@ -8,6 +8,7 @@ import type { VRSupport } from '../../experience/entry';
 import type { MovementHint } from '../../experience/movementHints';
 import { usePlayers } from '../player/PlayerProvider';
 import { EmulatorSessionTools } from './EmulatorSessionTools';
+import { renderDiagnostics } from '../../simulation/renderDiagnostics';
 
 type ExperienceContextValue = {
   started: boolean;
@@ -79,9 +80,11 @@ export function ExperienceProvider({ store, children }: { store: XRStore; childr
     if (support !== 'supported' || store.getState().session) return;
     setPending(true);
     setError('');
+    if (process.env.NODE_ENV === 'development') renderDiagnostics.entryError = '';
     void entry.request(true, start).then((result) => {
       if (!result) setError('VR could not start. Continue on desktop or try again.');
-    }).catch(() => {
+    }).catch((error: unknown) => {
+      if (process.env.NODE_ENV === 'development') renderDiagnostics.entryError = error instanceof Error ? error.message : String(error);
       setError('VR could not start. Check headset access, then try again or continue on desktop.');
     }).finally(() => setPending(false));
   }, [support, store, entry, start]);
