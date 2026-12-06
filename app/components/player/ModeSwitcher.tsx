@@ -14,7 +14,7 @@ export function ModeSwitcher() {
       </div>
       <FieldQualityControls />
       <button type="button" aria-pressed={muted} onClick={() => setMuted(!muted)} style={{ marginTop: 8, padding: '6px 10px', border: '1px solid currentColor' }}>{muted ? 'Unmute sound' : 'Mute sound'}</button>
-      <p style={{ marginTop: 8 }}>{mode === 'overview' ? 'Left hold: repel · Right drag: orbit · Wheel: zoom' : 'WASD: move · Floating: Space up / Shift down · On planet: Space to detach · Esc: release mouse. Click for mouse-look; drag if lock is unavailable.'}</p>
+
       {process.env.NODE_ENV === 'development' && <PlayerDebug />}
     </section>
   );

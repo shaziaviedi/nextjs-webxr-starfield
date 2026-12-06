@@ -9,7 +9,8 @@ export const PARTICLE_TRAILS = {
   historySamples: 10,
   maximumSources: 8,
   quality: {
-    low: { stride: 12, samples: 4 },
+    low: { stride: 24, samples: 2 },
+    quest: { stride: 12, samples: 4 },
     balanced: { stride: 8, samples: 14 },
     high: { stride: 5, samples: 24 },
   } satisfies Record<FieldQuality, { stride: number; samples: number }>,

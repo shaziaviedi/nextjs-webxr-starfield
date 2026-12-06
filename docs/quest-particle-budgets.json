@@ -1,0 +1,188 @@
+{
+  "method": "Generated buffer sizes and submitted trail vertex counts; not GPU time or headset profiling.",
+  "fieldDrawsPerEyeIdle": 9,
+  "fieldDrawsPerEyeTrailsActive": 18,
+  "historyBytes": 2720,
+  "budgets": [
+    {
+      "quality": "low",
+      "particles": 12100,
+      "trailVerticesPerEye": 3048,
+      "fieldAttributeBytes": 1672880,
+      "trailAttributeBytes": 71104,
+      "fields": [
+        {
+          "id": "great-arc",
+          "visibleParticles": 1600
+        },
+        {
+          "id": "undercurrent",
+          "visibleParticles": 1200
+        },
+        {
+          "id": "crossing",
+          "visibleParticles": 1300
+        },
+        {
+          "id": "mass-wake",
+          "visibleParticles": 900
+        },
+        {
+          "id": "standing-loop",
+          "visibleParticles": 900
+        },
+        {
+          "id": "rear-current",
+          "visibleParticles": 1000
+        },
+        {
+          "id": "far-current",
+          "visibleParticles": 1200
+        },
+        {
+          "id": "near-dust",
+          "visibleParticles": 1400
+        },
+        {
+          "id": "deep-dust",
+          "visibleParticles": 2600
+        }
+      ]
+    },
+    {
+      "quality": "quest",
+      "particles": 12100,
+      "trailVerticesPerEye": 18198,
+      "fieldAttributeBytes": 1672880,
+      "trailAttributeBytes": 143376,
+      "fields": [
+        {
+          "id": "great-arc",
+          "visibleParticles": 1600
+        },
+        {
+          "id": "undercurrent",
+          "visibleParticles": 1200
+        },
+        {
+          "id": "crossing",
+          "visibleParticles": 1300
+        },
+        {
+          "id": "mass-wake",
+          "visibleParticles": 900
+        },
+        {
+          "id": "standing-loop",
+          "visibleParticles": 900
+        },
+        {
+          "id": "rear-current",
+          "visibleParticles": 1000
+        },
+        {
+          "id": "far-current",
+          "visibleParticles": 1200
+        },
+        {
+          "id": "near-dust",
+          "visibleParticles": 1400
+        },
+        {
+          "id": "deep-dust",
+          "visibleParticles": 2600
+        }
+      ]
+    },
+    {
+      "quality": "balanced",
+      "particles": 25450,
+      "trailVerticesPerEye": 248274,
+      "fieldAttributeBytes": 1672880,
+      "trailAttributeBytes": 226080,
+      "fields": [
+        {
+          "id": "great-arc",
+          "visibleParticles": 3200
+        },
+        {
+          "id": "undercurrent",
+          "visibleParticles": 2400
+        },
+        {
+          "id": "crossing",
+          "visibleParticles": 4420
+        },
+        {
+          "id": "mass-wake",
+          "visibleParticles": 3240
+        },
+        {
+          "id": "standing-loop",
+          "visibleParticles": 2790
+        },
+        {
+          "id": "rear-current",
+          "visibleParticles": 2000
+        },
+        {
+          "id": "far-current",
+          "visibleParticles": 2400
+        },
+        {
+          "id": "near-dust",
+          "visibleParticles": 1750
+        },
+        {
+          "id": "deep-dust",
+          "visibleParticles": 3250
+        }
+      ]
+    },
+    {
+      "quality": "high",
+      "particles": 37185,
+      "trailVerticesPerEye": 1026306,
+      "fieldAttributeBytes": 1672880,
+      "trailAttributeBytes": 364384,
+      "fields": [
+        {
+          "id": "great-arc",
+          "visibleParticles": 4800
+        },
+        {
+          "id": "undercurrent",
+          "visibleParticles": 3600
+        },
+        {
+          "id": "crossing",
+          "visibleParticles": 6500
+        },
+        {
+          "id": "mass-wake",
+          "visibleParticles": 4500
+        },
+        {
+          "id": "standing-loop",
+          "visibleParticles": 4185
+        },
+        {
+          "id": "rear-current",
+          "visibleParticles": 3000
+        },
+        {
+          "id": "far-current",
+          "visibleParticles": 3600
+        },
+        {
+          "id": "near-dust",
+          "visibleParticles": 2450
+        },
+        {
+          "id": "deep-dust",
+          "visibleParticles": 4550
+        }
+      ]
+    }
+  ]
+}

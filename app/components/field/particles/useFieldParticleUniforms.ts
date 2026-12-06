@@ -1,5 +1,5 @@
-import { useFrame, useThree } from '@react-three/fiber';
-import { useMemo } from 'react';
+import { useFrame } from '@react-three/fiber';
+import { useCallback, useMemo } from 'react';
 import * as THREE from 'three';
 import { movementFeedbackUniforms } from '../../../simulation/feedback/movementFeedback';
 import { createBioluminescenceUniforms } from './bioluminescence';
@@ -10,7 +10,6 @@ const drawingBufferSize = new THREE.Vector2();
 
 export function useFieldParticleUniforms(opacity: number, extraUniforms: Record<string, THREE.IUniform>) {
   const { quality, glow } = useFieldQuality();
-  const gl = useThree((state) => state.gl);
 
   const uniforms = useMemo(
     () => ({
@@ -19,7 +18,7 @@ export function useFieldParticleUniforms(opacity: number, extraUniforms: Record<
       uOpacity: { value: opacity },
       uFadeStart: { value: 16 },
       uFadeEnd: { value: 50 },
-      uMaxPointSize: { value: 40 },
+      uMaxPointSize: { value: quality === 'low' ? 24 : 40 },
       ...interactionStore.uniforms,
       ...movementFeedbackUniforms,
       ...createBioluminescenceUniforms(quality, glow),
@@ -31,10 +30,11 @@ export function useFieldParticleUniforms(opacity: number, extraUniforms: Record<
   useFrame((state) => {
     uniforms.uTime.value = state.clock.elapsedTime;
 
-    // read every frame bc the buffer size changes when entering the headset
-    gl.getDrawingBufferSize(drawingBufferSize);
-    uniforms.uScale.value = drawingBufferSize.y * 0.5;
   });
-
-  return uniforms;
+  const onBeforeRender = useCallback((renderer: THREE.WebGLRenderer, _: THREE.Scene, camera: THREE.Camera) => {
+    // XR sub-cameras carry the actual per-eye viewport, independent of the desktop canvas.
+    const height = camera.viewport?.w ?? renderer.getDrawingBufferSize(drawingBufferSize).y;
+    uniforms.uScale.value = height * 0.5;
+  }, [uniforms]);
+  return { uniforms, onBeforeRender };
 }

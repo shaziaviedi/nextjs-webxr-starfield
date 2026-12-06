@@ -28,11 +28,11 @@ export function FieldStream({ config, visibleCount = config.count }: FieldStream
     };
   }, [center, radii, tilt, period, waveAmplitude, waveFrequency, clumping]);
 
-  const uniforms = useFieldParticleUniforms(opacity, extraUniforms);
+  const { uniforms, onBeforeRender } = useFieldParticleUniforms(opacity, extraUniforms);
 
   return (
     <>
-      <points frustumCulled={false}>
+      <points frustumCulled={false} onBeforeRender={onBeforeRender}>
         <bufferGeometry drawRange={{ start: 0, count: visibleCount }}>
           <bufferAttribute attach="attributes-position" args={[particles.positions, 3]} />
           <bufferAttribute attach="attributes-aProgress" args={[particles.progress, 1]} />

@@ -80,6 +80,7 @@ export function createPlayerLocomotion(
   const relative = new Vector3();
   const axis = new Vector3();
   const rotation = new Quaternion();
+  const physicalStep = new Vector3();
   const getRuntime = (player: Player) => {
     let state = runtimes.get(player);
     if (!state) {
@@ -156,6 +157,7 @@ export function createPlayerLocomotion(
   // cooldown skips capture, never collision
   const moveThroughBodies = (player: Player, state: LocomotionRuntime, stepDelta: number, frameProgress: number, substepFraction: number) => {
     movement.copy(player.velocity).multiplyScalar(stepDelta);
+    movement.add(physicalStep);
     let closest: {
       id: string;
       hit: CapsuleHit;
@@ -284,7 +286,7 @@ export function createPlayerLocomotion(
     const speed = Math.min(settings.planetSpeed, distance * settings.planetMaxAngularSpeed);
     target.copy(player.desiredVelocity).projectOnPlane(normal).clampLength(0, speed);
     state.tangentVelocity.projectOnPlane(normal).lerp(target, -Math.expm1(-(target.lengthSq() > 0 ? settings.acceleration : settings.deceleration) * stepDelta));
-    movement.copy(state.tangentVelocity).multiplyScalar(stepDelta);
+    movement.copy(state.tangentVelocity).multiplyScalar(stepDelta).add(physicalStep).projectOnPlane(normal);
     if (movement.lengthSq() > 1e-14) {
       axis.crossVectors(normal, movement).normalize();
       rotation.setFromAxisAngle(axis, movement.length() / distance);
@@ -316,6 +318,7 @@ export function createPlayerLocomotion(
   };
   const stepGroundWalk = (player: Player, state: LocomotionRuntime, stepDelta: number) => {
     alignPlayerUp(player, UP, settings.alignmentSpeed, stepDelta);
+    if (physicalStep.lengthSq() > 0) groundMovement.movePhysical(player, physicalStep);
     groundMovement.step(player, stepDelta);
     const inside = findActiveRegion(player.position, settings.collisionRadius, settings.height, regions, settings.triggerThreshold);
     const retained = inside ?? findActiveRegion(player.position, settings.collisionRadius, settings.height, regions, settings.triggerThreshold + settings.triggerExitMargin);
@@ -360,6 +363,7 @@ export function createPlayerLocomotion(
     prepareSpawn(player: Player) {
       player.support = null;
       player.detachRequested = false;
+      player.input.physicalDisplacement.set(0, 0, 0);
       player.orientation.identity();
       player.localUp.copy(UP);
       runtimes.delete(player);
@@ -377,11 +381,13 @@ export function createPlayerLocomotion(
     },
     beginLanding,
     step(player: Player, delta: number) {
-      if (!player.active || !Number.isFinite(delta) || delta <= 0) return;
+      if (!player.active || player.input.suspended || !Number.isFinite(delta) || delta <= 0) return;
       const state = getRuntime(player);
       const frameDelta = Math.min(delta, MAX_FRAME_DELTA);
       sources.forEach((body) => state.bodyVelocities.get(body.id)!.copy(body.position).sub(state.previousBodies.get(body.id)!).divideScalar(frameDelta));
       const substeps = Math.ceil(frameDelta * SUBSTEPS_PER_SECOND);
+      physicalStep.copy(player.input.physicalDisplacement).divideScalar(substeps);
+      player.input.physicalDisplacement.set(0, 0, 0);
       const stepDelta = frameDelta / substeps;
       for (let i = 0; i < substeps; i++) {
         state.fieldCooldown = Math.max(0, state.fieldCooldown - stepDelta);

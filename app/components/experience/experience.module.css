@@ -1,0 +1,62 @@
+.world {
+  position: relative;
+  width: 100%;
+  height: 100svh;
+  min-height: 320px;
+  overflow: hidden;
+  background: #030308;
+  color: #e8e7ee;
+  font-family: var(--font-geist-sans), Arial, sans-serif;
+}
+
+.landing {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  padding: max(32px, env(safe-area-inset-top)) clamp(24px, 9vw, 160px);
+  overflow-y: auto;
+  background: rgba(3, 3, 8, 0.48);
+}
+
+.introduction { max-width: 530px; padding-block: 40px; }
+.introduction h1 { margin: 0 0 14px; font-size: clamp(54px, 8vw, 108px); font-weight: 400; line-height: 1.05; letter-spacing: -0.045em; }
+.subtitle { margin: 0; color: #cfccd9; font-size: clamp(16px, 2vw, 22px); line-height: 1.5; }
+.description { max-width: 400px; margin: 30px 0 0; color: #aaa7b6; font-size: 16px; line-height: 1.8; }
+.actions { display: flex; align-items: center; flex-wrap: wrap; gap: 18px 28px; margin-top: 42px; }
+.primary, .secondary, .tools button { min-height: 44px; padding: 12px 20px; font: inherit; font-size: 14px; cursor: pointer; transition: background-color 160ms, color 160ms; }
+.primary { background: #e3e1e9; color: #121019; border: 0; }
+.primary:hover { background: #fff; }
+.secondary { color: #dedbe7; background: transparent; border: 0; padding-inline: 0; }
+.secondary:hover, .tools button:hover { color: #fff; text-decoration: underline; text-underline-offset: 6px; }
+.world button:focus-visible, .world select:focus-visible { outline: 2px solid #cbc1ed; outline-offset: 5px; }
+.world button:disabled { cursor: wait; opacity: 0.5; }
+.availability { max-width: 390px; margin-top: 24px; color: #8d899b; font-size: 12px; line-height: 1.7; }
+.error, .notice { color: #e4b9b2; font-size: 13px; line-height: 1.6; }
+.tools { position: absolute; left: 20px; bottom: max(16px, env(safe-area-inset-bottom)); z-index: 10; display: flex; gap: 16px; }
+.tools button { padding: 8px 4px; color: #d4d0df; background: transparent; border: 0; }
+.notice { position: absolute; bottom: 75px; left: 24px; right: 24px; z-index: 10; }
+.instructions { width: min(520px, calc(100vw - 40px)); max-height: calc(100svh - 48px); margin: auto; padding: clamp(24px, 5vw, 44px); border: 0; background: #090910; color: #d6d2df; font: inherit; line-height: 1.7; overflow-y: auto; }
+.instructions::backdrop { background: rgba(3, 3, 8, 0.74); }
+.instructions h2 { margin: 0 0 28px; font-size: 26px; font-weight: 400; }
+.instructions h3 { margin: 24px 0 6px; color: #eeeaf5; font-size: 14px; font-weight: 500; }
+.instructions p { margin: 0 0 18px; color: #aaa6b8; font-size: 14px; }
+.instructions button { margin-top: 14px; }
+@media (max-width: 600px) { .landing { align-items: flex-end; } .description { max-width: 330px; } .actions { margin-top: 32px; } }
+@media (max-height: 600px) { .landing { align-items: flex-start; } .introduction { padding-block: 16px; } }
+@media (prefers-reduced-motion: reduce) { .primary, .secondary, .tools button { transition: none; } }
+
+.controlList { margin: 0 0 22px; font-size: 13px; }
+.controlList div { margin-bottom: 12px; }
+.controlList dt { color: #e4e0ed; }
+.controlList dd { margin: 2px 0 0; color: #aaa6b8; }
+.movementHint { position: absolute; bottom: max(84px, calc(env(safe-area-inset-bottom) + 76px)); left: 24px; right: 24px; z-index: 8; pointer-events: none; text-align: center; }
+.hintMessage { display: inline-block; max-width: 440px; color: #d2cfde; font-size: 14px; line-height: 1.6; animation: hint-lifetime ease both; text-shadow: 0 1px 5px #030308; }
+.hintMessage small { display: block; color: #a29dae; font-size: 12px; }
+@keyframes hint-lifetime { 0% { opacity: 0; } 8%, 78% { opacity: 1; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .hintMessage { animation: none; } }
+
+.instructionsHeader { position: sticky; top: 0; display: flex; align-items: center; justify-content: space-between; gap: 20px; padding-bottom: 16px; background: #090910; }
+.instructionsHeader h2 { margin: 0; }
+.instructionsHeader button { margin: 0; min-width: 44px; min-height: 44px; border: 0; background: transparent; color: #d6d2df; cursor: pointer; font-size: 13px; }

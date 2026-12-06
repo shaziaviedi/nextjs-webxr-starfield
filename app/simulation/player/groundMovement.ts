@@ -106,6 +106,10 @@ export function createGroundMovement(settings: GroundMovementSettings, colliders
   };
 
   return {
+    movePhysical(player: Player, movement: Vector3) {
+      resolveOverlaps(player);
+      move(player, movement.x, movement.z);
+    },
     prepareSpawn(player: Player) {
       player.movementState = 'WALKING_GROUND';
       player.position.y = settings.groundLevel;

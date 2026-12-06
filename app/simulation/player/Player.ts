@@ -1,5 +1,6 @@
 import { Quaternion, Vector3 } from 'three';
 import type { InteractionSource } from '../../types/interaction';
+import { createLocomotionInput } from './locomotionInput';
 
 export type MovementState = 'WALKING_GROUND' | 'LAUNCHING' | 'FLOATING' | 'PLANET_CAPTURE' | 'WALKING_PLANET' | 'DETACHING';
 export type PlayerOwnership = 'local' | 'remote';
@@ -31,12 +32,14 @@ export class Player {
   readonly position: Vector3;
   readonly velocity: Vector3;
   // input intent in world metres/second
-  readonly desiredVelocity = new Vector3();
+  readonly input = createLocomotionInput();
+  readonly desiredVelocity = this.input.movement;
   readonly orientation: Quaternion;
   // local look is applied after body rotation; never stores headset tracking
   readonly lookOrientation = new Quaternion();
   readonly localUp = new Vector3(0, 1, 0);
-  detachRequested = false;
+  get detachRequested() { return this.input.detach; }
+  set detachRequested(value: boolean) { this.input.detach = value; }
   interactionRadius: number;
   interactionStrength: number;
   active: boolean;

@@ -18,7 +18,7 @@ export const BIOLUMINESCENCE = {
   bloomStrength: 0.65,
   bloomThreshold: 1.05,
   particleHaloSize: 2.4,
-  quality: { low: 0.5, balanced: 0.8, high: 1 } satisfies Record<FieldQuality, number>,
+  quality: { low: 0.25, quest: 0.5, balanced: 0.8, high: 1 } satisfies Record<FieldQuality, number>,
 };
 
 export function glowStrength(quality: FieldQuality, selection: GlowSelection) {

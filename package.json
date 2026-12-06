@@ -6,7 +6,9 @@
     "dev": "next dev --turbopack",
     "build": "next build --turbopack",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "test": "node scripts/run-checks.mjs",
+    "audit:particles": "node scripts/run-checks.mjs particles"
   },
   "dependencies": {
     "@react-three/drei": "^10.7.6",
@@ -30,7 +32,13 @@
     "typescript": "^5"
   },
   "overrides": {
-    "postcss": "8.5.29"
+    "postcss": "8.5.29",
+    "@iwer/devui": {
+      "three": "$three"
+    },
+    "@iwer/sem": {
+      "three": "$three"
+    }
   },
   "allowScripts": {
     "@tailwindcss/oxide@4.1.13": true,

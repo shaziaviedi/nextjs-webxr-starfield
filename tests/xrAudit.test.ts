@@ -1,0 +1,57 @@
+import { strict as assert } from 'node:assert';
+import { test } from 'node:test';
+import { xrFrameBudget } from '../app/simulation/xr/frameBudget';
+import { createQualityGovernor } from '../app/simulation/qualityGovernor';
+import { XR_SESSION_OPTIONS } from '../app/data/xrSession';
+import { FIELD_STREAMS, DUST_VOLUMES } from '../app/data/fieldParticles';
+import { particleCount } from '../app/data/fieldQuality';
+import { PARTICLE_TRAILS } from '../app/data/particleTrails';
+import { createStreamParticles } from '../app/utils/fieldParticles';
+import { createParticleTrailGeometry } from '../app/utils/particleTrailGeometry';
+import { streamTrailVertexShader } from '../app/components/field/particles/trailShaders';
+
+test('native XR frame budgets use reported refresh rates and never assume Quest capabilities', () => {
+  for (const rate of [72, 80, 90, 120]) assert.equal(xrFrameBudget(rate)?.targetMs, 1000 / rate);
+  for (const rate of [undefined, NaN, Infinity, 0, -72]) assert.equal(xrFrameBudget(rate), null);
+});
+
+test('XR governor responds to native deadlines, with sustained pressure, cooldown and recovery to Quest', () => {
+  for (const rate of [72, 90, 120]) {
+    const governor = createQualityGovernor(); const deadline = 1000 / rate;
+    assert.equal(governor.sample('quest', deadline, deadline * 1.02, deadline, 'quest'), 'quest');
+    assert.equal(governor.sample('quest', deadline * 1.5, deadline * 1.7, deadline, 'quest'), 'quest');
+    assert.equal(governor.sample('quest', deadline * 1.5, deadline * 1.7, deadline, 'quest'), 'quest');
+    assert.equal(governor.sample('quest', deadline * 1.5, deadline * 1.7, deadline, 'quest'), 'low');
+    for (let i = 0; i < 4; i++) assert.equal(governor.sample('low', deadline, deadline * 1.02, deadline, 'quest'), 'low');
+    assert.equal(governor.sample('low', deadline, deadline * 1.02, deadline, 'quest'), 'quest');
+  }
+});
+
+test('Quest and Low preserve every stream budget; fallback reduces trail geometry instead of field density', () => {
+  let count = 0, questVertices = 0, lowVertices = 0;
+  for (const [kind, configs] of [['streams', FIELD_STREAMS], ['dust', DUST_VOLUMES]] as const) {
+    for (const config of configs) {
+      const amount = particleCount(config, kind, 'quest');
+      assert.equal(amount, config.referenceCount);
+      assert.equal(particleCount(config, kind, 'low'), amount);
+      count += amount;
+      const q = PARTICLE_TRAILS.quality.quest, l = PARTICLE_TRAILS.quality.low;
+      questVertices += Math.ceil(amount / q.stride) * (q.samples - 1) * 6;
+      lowVertices += Math.ceil(amount / l.stride) * (l.samples - 1) * 6;
+    }
+  }
+  assert.equal(count, 12100);
+  assert.equal(questVertices, 18198);
+  assert.ok(lowVertices < questVertices * 0.18);
+  const particles = createStreamParticles(FIELD_STREAMS[0]);
+  const geometry = createParticleTrailGeometry(particles, PARTICLE_TRAILS.quality.low.stride, PARTICLE_TRAILS.quality.low.samples);
+  assert.equal(geometry.getAttribute('position').count, 6);
+  geometry.dispose();
+  assert.ok(streamTrailVertexShader.includes('#ifdef TRAIL_LINEAR'));
+});
+
+test('session requests only floor tracking plus optional hands and leaves native refresh rate unchanged', () => {
+  assert.equal(XR_SESSION_OPTIONS.handTracking, true);
+  assert.equal(XR_SESSION_OPTIONS.frameRate, false);
+  for (const key of ['bodyTracking', 'anchors', 'meshDetection', 'planeDetection', 'depthSensing', 'hitTest', 'domOverlay', 'layers', 'offerSession', 'enterGrantedSession'] as const) assert.equal(XR_SESSION_OPTIONS[key], false);
+});

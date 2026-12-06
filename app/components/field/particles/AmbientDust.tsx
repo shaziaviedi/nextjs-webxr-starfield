@@ -11,12 +11,12 @@ export function AmbientDust({ config, visibleCount = config.count }: AmbientDust
   const particles = useMemo(() => createDustParticles(config), [config]);
 
   const extraUniforms = useMemo(() => ({ uFlowAmount: { value: flowAmount } }), [flowAmount]);
-  const uniforms = useFieldParticleUniforms(opacity, extraUniforms);
+  const { uniforms, onBeforeRender } = useFieldParticleUniforms(opacity, extraUniforms);
 
   return (
     // shader moves them off their start spot, culling would hide them wrongly
     <>
-      <points frustumCulled={false}>
+      <points frustumCulled={false} onBeforeRender={onBeforeRender}>
         <bufferGeometry drawRange={{ start: 0, count: visibleCount }}>
           <bufferAttribute attach="attributes-position" args={[particles.positions, 3]} />
           <bufferAttribute attach="attributes-aSize" args={[particles.sizes, 1]} />

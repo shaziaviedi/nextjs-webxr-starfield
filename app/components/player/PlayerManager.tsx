@@ -28,15 +28,17 @@ export function PlayerManager() {
     );
   }, [colliders, registry]);
   const spawned = useRef(false);
+  const suspended = useRef(false);
   const simulateLocal = useCallback((player: PlayerModel, delta: number) => {
-    if (mode === 'firstPerson' && !session) locomotion.step(player, delta);
+    if (player.input.suspended) { suspended.current = true; return; }
+    if (suspended.current) { locomotion.resume(player); suspended.current = false; }
+    if (mode === 'firstPerson' || session) locomotion.step(player, delta);
     else player.step(delta);
   }, [mode, session, locomotion]);
   useSyncExternalStore(registry.subscribe, registry.getSnapshot, registry.getSnapshot);
 
   useLayoutEffect(() => {
-    // desktop mode only controls the local player
-    localPlayer.active = mode === 'firstPerson' && !session;
+    localPlayer.active = mode === 'firstPerson' || Boolean(session);
     if (localPlayer.active && !spawned.current) {
       locomotion.prepareSpawn(localPlayer);
       spawned.current = true;
@@ -51,5 +53,5 @@ export function PlayerManager() {
     };
   }, [mode, session, localPlayer, locomotion]);
 
-  return <>{registry.getAll().map((player) => <Player key={player.id} player={player} simulate={player === localPlayer ? simulateLocal : undefined} />)}</>;
+  return <>{registry.getAll().map((player) => <Player key={player.id} player={player} publishInteraction={!(session && player === localPlayer)} simulate={player === localPlayer ? simulateLocal : undefined} />)}</>;
 }

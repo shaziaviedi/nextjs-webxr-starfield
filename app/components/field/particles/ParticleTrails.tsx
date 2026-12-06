@@ -17,6 +17,7 @@ export function ParticleTrails({ particles, uniforms, visibleCount, kind }: {
 }) {
   const { quality } = useFieldQuality();
   const { stride, samples } = PARTICLE_TRAILS.quality[quality];
+  const defines = useMemo(() => quality === 'quest' || quality === 'low' ? { TRAIL_LINEAR: 1 } : {}, [quality]);
   const geometry = useMemo(() => createParticleTrailGeometry(particles, stride, samples), [particles, stride, samples]);
   const trailUniforms = useMemo(() => ({ ...uniforms, ...particleTrailHistory.uniforms }), [uniforms]);
   const mesh = useRef<Mesh>(null);
@@ -29,6 +30,8 @@ export function ParticleTrails({ particles, uniforms, visibleCount, kind }: {
   return (
     <mesh ref={mesh} geometry={geometry} frustumCulled={false} visible={false}>
       <shaderMaterial
+        key={quality}
+        defines={defines}
         vertexShader={kind === 'dust' ? dustTrailVertexShader : streamTrailVertexShader}
         fragmentShader={trailFragmentShader}
         uniforms={trailUniforms}

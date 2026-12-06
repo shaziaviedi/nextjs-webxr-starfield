@@ -1,3 +1,4 @@
+import { useExperience } from '../experience/ExperienceProvider';
 import { useFrame } from '@react-three/fiber';
 import { useXR } from '@react-three/xr';
 import { useEffect, useRef } from 'react';
@@ -9,6 +10,7 @@ import { usePlayers } from './PlayerProvider';
 const ringNormal = new Vector3(0, 0, 1);
 
 export function MovementFeedback() {
+  const { started, registerAudio } = useExperience();
   const { localPlayer: player, mode, muted } = usePlayers();
   const session = useXR((state) => state.session);
   const ring = useRef<Mesh>(null);
@@ -23,7 +25,7 @@ export function MovementFeedback() {
     const audio = createMovementAudio();
     const feedback = createMovementFeedback(player, audio.cue);
     runtime.current = { audio, feedback };
-    const unlock = (event: Event) => { if (event.isTrusted) audio.unlock(); };
+    const unregisterAudio = registerAudio(audio.unlock);
     const onVisibility = () => {
       visible.current = !document.hidden;
       if (document.hidden) {
@@ -31,30 +33,38 @@ export function MovementFeedback() {
         audio.setActive(false);
       }
     };
-    window.addEventListener('pointerdown', unlock);
-    window.addEventListener('keydown', unlock);
     document.addEventListener('visibilitychange', onVisibility);
     return () => {
-      window.removeEventListener('pointerdown', unlock);
-      window.removeEventListener('keydown', unlock);
+      unregisterAudio();
       document.removeEventListener('visibilitychange', onVisibility);
       runtime.current = null;
       feedback.dispose();
       audio.dispose();
     };
-  }, [player]);
+  }, [player, registerAudio]);
+
+  useEffect(() => {
+    if (!started) return;
+    const unlock = (event: Event) => { if (event.isTrusted) runtime.current?.audio.unlock(); };
+    window.addEventListener('pointerdown', unlock);
+    window.addEventListener('keydown', unlock);
+    return () => {
+      window.removeEventListener('pointerdown', unlock);
+      window.removeEventListener('keydown', unlock);
+    };
+  }, [started]);
 
   useEffect(() => { runtime.current?.audio.setMuted(muted); }, [muted, player]);
   useEffect(() => {
-    if (!session) return;
+    if (!session || !started) return;
     const unlock = () => runtime.current?.audio.unlock();
     session.addEventListener('select', unlock);
     return () => session.removeEventListener('select', unlock);
-  }, [session]);
+  }, [session, started]);
 
   // Arm before physics, then sample its final proximity and pose before rendering.
   useFrame(() => {
-    const enabled = visible.current && mode === 'firstPerson' && player.active;
+    const enabled = started && visible.current && (mode === 'firstPerson' || Boolean(session)) && player.active && !player.input.suspended;
     runtime.current?.feedback.setEnabled(enabled);
     runtime.current?.audio.setActive(enabled);
   }, -0.6);

@@ -12,6 +12,10 @@ export type FieldPerformance = {
   samples: number;
   quality: FieldQuality;
   particles: number;
+  targetHz: number | null;
+  calls: number;
+  geometries: number;
+  textures: number;
 };
 type QualityContext = {
   selection: QualitySelection;
@@ -23,6 +27,8 @@ type QualityContext = {
   setAutoQuality: Dispatch<SetStateAction<FieldQuality>>;
   xrActive: boolean;
   setXRActive: Dispatch<SetStateAction<boolean>>;
+  xrQuality: 'quest' | 'low';
+  setXRQuality: Dispatch<SetStateAction<'quest' | 'low'>>;
   performance: FieldPerformance | null;
   setPerformance: Dispatch<SetStateAction<FieldPerformance | null>>;
 };
@@ -33,9 +39,10 @@ export function FieldQualityProvider({ children }: { children: ReactNode }) {
   const [selection, setSelection] = useState<QualitySelection>('auto');
   const [autoQuality, setAutoQuality] = useState<FieldQuality>('balanced');
   const [xrActive, setXRActive] = useState(false);
+  const [xrQuality, setXRQuality] = useState<'quest' | 'low'>('quest');
   const [performance, setPerformance] = useState<FieldPerformance | null>(null);
-  const quality = xrActive ? 'low' : selection === 'auto' ? autoQuality : selection;
-  const value = useMemo(() => ({ selection, setSelection, glow, setGlow, quality, autoQuality, setAutoQuality, xrActive, setXRActive, performance, setPerformance }), [selection, glow, quality, autoQuality, xrActive, performance]);
+  const quality = xrActive ? selection === 'low' ? 'low' : xrQuality : selection === 'auto' ? autoQuality : selection;
+  const value = useMemo(() => ({ selection, setSelection, glow, setGlow, quality, autoQuality, setAutoQuality, xrActive, setXRActive, xrQuality, setXRQuality, performance, setPerformance }), [selection, glow, quality, autoQuality, xrActive, xrQuality, performance]);
   return <Context.Provider value={value}>{children}</Context.Provider>;
 }
 

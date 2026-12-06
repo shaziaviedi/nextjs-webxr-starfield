@@ -75,6 +75,9 @@ const finish = /* glsl */ `
     glow = mix(glow1, glow2, t);
     speed = length(offset1 - offset2) / max(abs(time1 - time2), 0.001);
     tangent = p2 - p1;
+    #ifdef TRAIL_LINEAR
+      return mix(p1, p2, t);
+    #else
     if (force < uTrailMinimumRepulsion) return mix(p1, p2, t);
     vec3 p0 = pastPoint(max(0.0, index - 1.0), offset0, time0, glow0);
     vec3 p3 = pastPoint(min(last, index + 2.0), offset3, time3, glow3);
@@ -83,6 +86,7 @@ const finish = /* glsl */ `
     vec3 c3 = -p0 + 3.0 * p1 - 3.0 * p2 + p3;
     tangent = 0.5 * (c1 + 2.0 * c2 * t + 3.0 * c3 * t * t);
     return 0.5 * (2.0 * p1 + c1 * t + c2 * t * t + c3 * t * t * t);
+    #endif
   }
   void main() {
     vAlpha = 0.0;

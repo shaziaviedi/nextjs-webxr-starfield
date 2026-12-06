@@ -1,17 +1,25 @@
 import { useFrame, useThree } from '@react-three/fiber';
 import { useXR } from '@react-three/xr';
-import { useEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import { Euler, Quaternion, Vector3 } from 'three';
 import { PLAYER_SETTINGS } from '../../data/player';
+import { clearLocomotionInput, writeLocomotionInput } from '../../simulation/player/locomotionInput';
 import { usePlayers } from '../player/PlayerProvider';
 
 // desktop adapter only; the player model also supports other input sources
-export function DesktopPlayerControls() {
+export function DesktopPlayerControls({ enabled = true }: { enabled?: boolean }) {
   const { localPlayer: player, mode } = usePlayers();
   const { camera, gl } = useThree();
   const session = useXR((state) => state.session);
+  const inputEnabled = useRef(enabled);
+  const releaseInput = useRef<(() => void) | null>(null);
+  useLayoutEffect(() => {
+    inputEnabled.current = enabled;
+    if (!enabled) releaseInput.current?.();
+  }, [enabled]);
   const updateInput = useRef<(() => void) | null>(null);
   const followPlayer = useRef<((delta: number) => void) | null>(null);
+  const up = useRef(new Vector3(0, 1, 0));
 
   useEffect(() => {
     if (mode !== 'firstPerson' || session) return;
@@ -32,12 +40,11 @@ export function DesktopPlayerControls() {
     let inputSession: AbortController | null = null;
     let entryTime = 0;
     let suppressAscent = false;
-    const hasControl = () => inputSession !== null && !inputSession.signal.aborted
+    const hasControl = () => inputEnabled.current && inputSession !== null && !inputSession.signal.aborted
       && (document.pointerLockElement === canvas || (fallbackActive && document.activeElement === canvas));
     const clear = () => {
       keys.clear();
-      player.desiredVelocity.set(0, 0, 0);
-      player.detachRequested = false;
+      clearLocomotionInput(player.input);
       suppressAscent = false;
     };
     const onKeyDown = (event: KeyboardEvent) => {
@@ -68,7 +75,7 @@ export function DesktopPlayerControls() {
       player.lookOrientation.setFromEuler(look);
     };
     const onClick = (event: MouseEvent) => {
-      if (event.button !== 0 || gl.xr.isPresenting || document.pointerLockElement === canvas) return;
+      if (!inputEnabled.current || event.button !== 0 || gl.xr.isPresenting || document.pointerLockElement === canvas) return;
       inputSession?.abort();
       const request = new AbortController();
       inputSession = request;
@@ -113,6 +120,7 @@ export function DesktopPlayerControls() {
     };
     const onVisibility = () => { if (document.hidden) suspend(); };
 
+    releaseInput.current = suspend;
     updateInput.current = () => {
       if (!hasControl() || gl.xr.isPresenting || !player.active) {
         clear();
@@ -136,13 +144,10 @@ export function DesktopPlayerControls() {
       if (keys.has('KeyS')) movement.sub(forward);
       if (keys.has('KeyD')) movement.add(right);
       if (keys.has('KeyA')) movement.sub(right);
-      if (!grounded) {
-        if (keys.has('Space') && !suppressAscent) movement.y += 1;
-        if (keys.has('ShiftLeft') || keys.has('ShiftRight')) movement.y -= 1;
-      }
       const speed = player.movementState === 'WALKING_PLANET' ? PLAYER_SETTINGS.planetSpeed
         : grounded ? PLAYER_SETTINGS.speed : PLAYER_SETTINGS.floatSpeed;
-      player.desiredVelocity.copy(movement.normalize().multiplyScalar(speed));
+      writeLocomotionInput(player.input, movement, up.current, !grounded && keys.has('Space') && !suppressAscent,
+        !grounded && (keys.has('ShiftLeft') || keys.has('ShiftRight')), false, speed);
     };
     followPlayer.current = (delta) => {
       if (gl.xr.isPresenting) return;
@@ -167,6 +172,7 @@ export function DesktopPlayerControls() {
 
     return () => {
       disposed = true;
+      releaseInput.current = null;
       updateInput.current = null;
       followPlayer.current = null;
       canvas.removeEventListener('click', onClick);

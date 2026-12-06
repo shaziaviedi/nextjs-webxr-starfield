@@ -55,6 +55,7 @@ export function createInteractionStore() {
       }
       positive(source.radius, 'radius');
       positive(source.strength, 'strength', true);
+      if (source.responseSpeed !== undefined) positive(source.responseSpeed, 'responseSpeed');
       let slot = slots.get(source.id);
       if (!slot) {
         const free = freeIndices.values().next().value;
@@ -83,9 +84,16 @@ export function createInteractionStore() {
       slot.retiring = false;
     },
     // keep the release position until the remaining force fades
-    remove(id: string) {
+    remove(id: string, immediate = false) {
       const slot = slots.get(id);
-      if (slot) slot.retiring = true;
+      if (!slot) return;
+      if (!immediate) { slot.retiring = true; return; }
+      // Lost XR tracking must not leave a force at the last known pose.
+      data.fill(0, slot.index * 8, slot.index * 8 + 8);
+      slots.delete(id);
+      freeIndices.add(slot.index);
+      while (nextIndex > 0 && freeIndices.delete(nextIndex - 1)) nextIndex--;
+      uniforms.uInteractionTexture.value.needsUpdate = true;
     },
     clear() {
       slots.forEach((slot) => {
@@ -107,10 +115,11 @@ export function createInteractionStore() {
       let count = 0;
       for (const [id, slot] of slots) {
         const { source, index, retiring } = slot;
+        const sourceRise = source.responseSpeed === undefined ? rise : -Math.expm1(-source.responseSpeed * delta);
         const target = source.active && !retiring ? source.strength : 0;
         const offset = index * 8;
         const current = data[offset + 4];
-        const blend = target > current ? rise : recover;
+        const blend = target > current ? sourceRise : recover;
         const strength = current + (target - current) * blend;
         data[offset + 4] = strength;
         // Light has its own envelope; force recovery stays unchanged.
@@ -122,9 +131,9 @@ export function createInteractionStore() {
         // fade at the release point instead of following later pointer movement
         if (source.active && !retiring) {
           for (let axis = 0; axis < 3; axis++) {
-            data[offset + axis] += (source.position[axis] - data[offset + axis]) * rise;
+            data[offset + axis] += (source.position[axis] - data[offset + axis]) * sourceRise;
           }
-          data[offset + 3] += (source.radius - data[offset + 3]) * rise;
+          data[offset + 3] += (source.radius - data[offset + 3]) * sourceRise;
         }
         // Below 0.01 mm, freeing the slot cannot produce a visible discontinuity.
         if (target === 0 && strength < 0.00001) {
