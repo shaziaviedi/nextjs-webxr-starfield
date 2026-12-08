@@ -6,11 +6,11 @@ body definitions and live motion model. Existing bodies and controls retain thei
 
 - **Prism Rise:** violet faceted solid and faint wire shell, radius 1.8 m, drifting around
   (0, 14, -5), above the initial field.
-- **Blue Lantern:** blue glowing orb with a restrained halo, solid radius 1.6 m, drifting around
+- **Blue Lantern:** dusty lavender glowing orb with a restrained halo, solid radius 1.6 m, drifting around
   (-14, 3, 1), to the left.
 - **Quiet Tide:** dark sphere and thin warm ring, solid radius 2.1 m, drifting around
   (14, -10, -10), below and ahead to the right.
-- **Low Prism:** blue angular solid inside a very faint shell, solid radius 1.6 m, drifting
+- **Low Prism:** muted violet angular solid inside a faint lavender shell, solid radius 1.6 m, drifting
   around (-10, -10, -5), below and to the left.
 - **Echo:** pale violet faceted body and wire shell, solid radius 1.5 m.
 - **Umbra:** violet sphere with 32 warm orbiting specks, solid radius 1.35 m.
@@ -37,8 +37,9 @@ Contextual growth leaves capsule clearance to neighboring solids. Established an
 locked; detachment retains the existing global immunity until cooldown and region clearance
 both pass. No gravity, escape, player-scale or XR-origin code changed for these additions.
 
-Each new body has an opaque shell or solid core, so decoration is never used as its walking
-surface. Automated tests exercise moving capture, more than one full great-circle traversal,
+Walking uses the outermost structural shell, including transparent and wireframe shells,
+or the core when no shell is present. Rings, halos and particle clouds stay decorative.
+Automated tests exercise moving capture, more than one full great-circle traversal,
 both poles/sides/underside, radial clearance, local UP, moving attachment, outward detachment
 and ordinary-flight escape. They run both with canonical XR radii and desktop contextual
 enlargement at different orbital phases. Existing regressions continue to pass.

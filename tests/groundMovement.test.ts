@@ -110,12 +110,12 @@ test('moving colliders push a stationary capsule clear using their current posit
   assert.equal(player.position.y, 0);
 });
 
-test('collision bodies use opaque shells/cores and track the existing live motion model', () => {
+test('collision bodies include structural transparent/wireframe shells and track live motion', () => {
   const model = createKinematicModel(MOTION_NODES);
   const bodies = createBodyColliders(FIELD_BODIES, model);
-  assert.equal(bodies.find((body) => body.id === 'mass')?.radius, 2.4);
-  assert.equal(bodies.find((body) => body.id === 'cage')?.radius, 0.05);
-  assert.equal(bodies.find((body) => body.id === 'lantern')?.radius, 0.16);
+  assert.equal(bodies.find((body) => body.id === 'mass')?.radius, 3.2);
+  assert.equal(bodies.find((body) => body.id === 'cage')?.radius, 1);
+  assert.equal(bodies.find((body) => body.id === 'lantern')?.radius, 0.95);
   const moon = bodies.find((body) => body.id === 'mass-moon-inner')!;
   assert.equal(moon.position, model.getPosition(moon.id));
   const previous = moon.position.clone();

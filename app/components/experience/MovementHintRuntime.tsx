@@ -15,7 +15,7 @@ export function MovementHintRuntime() {
   }, [localPlayer, publishMovementHint]);
   useFrame(() => {
     const enabled = started && !instructionsOpen && !document.hidden && localPlayer.active && !localPlayer.input.suspended && (Boolean(session) || mode === 'firstPerson');
-    controller.current?.setEnabled(enabled, session ? 'vr' : 'desktop');
+    controller.current?.setEnabled(enabled);
   }, -0.6);
   return null;
 }

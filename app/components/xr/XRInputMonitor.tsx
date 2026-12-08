@@ -21,7 +21,7 @@ export function XRInputMonitor({ runtime }: { runtime: ReturnType<typeof createX
   const group = useRef<Group>(null);
   const elapsed = useRef(0);
   const placed = useRef<XRSession | undefined>(undefined);
-  const texture = useWorldText(text.split('\n'), true);
+  const texture = useWorldText(text.split('\n'), { panel: true });
   useEffect(() => { setEnabled(new URLSearchParams(window.location.search).get('xrDebug') === '1'); }, []);
   useFrame((_, delta) => {
     if (!enabled) return;

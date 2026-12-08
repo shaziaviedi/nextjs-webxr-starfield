@@ -1,5 +1,3 @@
-import type { MovementState } from '../simulation/player/Player';
-
 export const INSTRUCTIONS = {
   overview: {
     title: 'Overview',
@@ -39,14 +37,3 @@ export const INSTRUCTIONS = {
     availability: 'Upright view: steep planetary surfaces can appear tilted or inverted.',
   },
 } as const;
-
-export const MOVEMENT_HINT_DURATION = 4500;
-
-export const MOVEMENT_MESSAGES: Record<MovementState, { label: string; desktop?: string; vr?: string }> = {
-  WALKING_GROUND: { label: 'Walking', desktop: 'Touch an active starfield to launch', vr: 'Left stick to walk · Touch an active field to launch' },
-  LAUNCHING: { label: 'Launching', desktop: 'Leaving the ground' },
-  FLOATING: { label: 'Floating', desktop: 'Space / Shift to ascend / descend', vr: 'A / B to ascend / descend' },
-  PLANET_CAPTURE: { label: 'Gravitational capture', desktop: 'Planetary gravity is drawing you in' },
-  WALKING_PLANET: { label: 'Planetary surface', desktop: 'WASD to walk · Press Space to detach', vr: 'Left stick to walk · Press A to detach' },
-  DETACHING: { label: 'Floating', desktop: 'Leaving the planetary surface' },
-};

@@ -10,6 +10,7 @@ export function SpaceBackground() {
     uSecondary: { value: new Color(SKYBOX.secondaryColor) },
     uPlum: { value: new Color(SKYBOX.plumColor) },
     uIntensity: { value: SKYBOX.gradientIntensity },
+    uCoverage: { value: SKYBOX.gradientCoverage },
     uVariation: { value: SKYBOX.spatialVariation },
     uNoiseStrength: { value: SKYBOX.noiseStrength },
   }), []);

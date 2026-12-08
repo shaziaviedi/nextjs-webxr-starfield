@@ -52,10 +52,11 @@
 .controlList dt { color: #e4e0ed; }
 .controlList dd { margin: 2px 0 0; color: #aaa6b8; }
 .movementHint { position: absolute; bottom: max(84px, calc(env(safe-area-inset-bottom) + 76px)); left: 24px; right: 24px; z-index: 8; pointer-events: none; text-align: center; }
-.hintMessage { display: inline-block; max-width: 440px; color: #d2cfde; font-size: 14px; line-height: 1.6; animation: hint-lifetime ease both; text-shadow: 0 1px 5px #030308; }
-.hintMessage small { display: block; color: #a29dae; font-size: 12px; }
-@keyframes hint-lifetime { 0% { opacity: 0; } 8%, 78% { opacity: 1; } 100% { opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .hintMessage { animation: none; } }
+.hintMessage { display: inline-block; max-width: 440px; color: #c5c1ce; font-size: 14px; font-weight: 300; line-height: 1.7; letter-spacing: 0.02em; animation-timing-function: ease; animation-fill-mode: both; text-shadow: 0 1px 8px #030308; }
+.dialogueEntering { animation-name: dialogue-in; }
+.dialogueLeaving { animation-name: dialogue-out; }
+@keyframes dialogue-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes dialogue-out { from { opacity: 1; } to { opacity: 0; } }
 
 .instructionsHeader { position: sticky; top: 0; display: flex; align-items: center; justify-content: space-between; gap: 20px; padding-bottom: 16px; background: #090910; }
 .instructionsHeader h2 { margin: 0; }

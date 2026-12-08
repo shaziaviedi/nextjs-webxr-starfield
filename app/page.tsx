@@ -19,6 +19,7 @@ import { XR_SESSION_OPTIONS } from "./data/xrSession";
 import { installRenderDiagnostics } from "./simulation/renderDiagnostics";
 import { SKYBOX } from "./data/skybox";
 import { SpaceBackground } from "./components/environment/SpaceBackground";
+import { DistantEnvironment } from "./components/environment/DistantEnvironment";
 
 const emulate = process.env.NODE_ENV === 'development' && typeof window !== 'undefined'
   && new URLSearchParams(window.location.search).get('xrEmulate') === '1';
@@ -37,6 +38,7 @@ export default function Home() {
                 <color attach="background" args={[SKYBOX.baseColor]} />
                 <fog attach="fog" args={[SKYBOX.fogColor, SKYBOX.fogNear, SKYBOX.fogFar]} />
                 <SpaceBackground />
+                <DistantEnvironment />
 
                 {/* dim on purpose, the bodies do most of the glowing. no shadows (too heavy for xr) */}
                 <hemisphereLight args={["#5a6a9a", "#000000", 0.25]} />

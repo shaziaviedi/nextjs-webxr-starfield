@@ -6,10 +6,13 @@ central field while excluding bright particles/UI found a common background arou
 direction without copying the reference's stars, UI or visible texture patterns.
 
 `app/data/skybox.ts` centralizes the near-black base, deep purple, indigo and plum colors,
-gradient intensity (0.65), spatial variation (0.3), optional dither (0.75/255), and fog tint.
+gradient intensity (0.24), coverage (0.25), spatial variation (0.15), optional dither
+(0.75/255), and fog tint. The near-black base and muted gradient colors were darkened further
+after review; coverage narrows the colored regions independently of their brightness.
 Broad overlapping directional gradients use the normalized world direction, with a low-order
 spatial variation. No UV coordinates, time animation or camera-centered radial glow is used.
-The CPU palette preview averages approximately RGB 15/12/24, ranging from 9/8/16 to 22/14/29.
+The revised CPU palette preview averages approximately RGB 3/3/5, with peak channels of
+6/5/10. About 72% of sampled directions stay at RGB 5 or below before dithering.
 These values describe the gradient only, not rendered particle/compositor output.
 
 `SpaceBackground` draws one inward-facing 16×8 sphere (224 triangles) before the scene,

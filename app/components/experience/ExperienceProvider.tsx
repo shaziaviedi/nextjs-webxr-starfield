@@ -39,6 +39,7 @@ export function ExperienceProvider({ store, children }: { store: XRStore; childr
   const [error, setError] = useState('');
   const audio = useRef<(() => void) | null>(null);
   const previousSession = useRef<XRSession | undefined>(undefined);
+  const hasEnteredVR = useRef(false);
   const entry = useMemo(() => createVREntry(() => store.enterVR()), [store]);
   const registerAudio = useCallback((unlock: () => void) => {
     audio.current = unlock;
@@ -59,11 +60,12 @@ export function ExperienceProvider({ store, children }: { store: XRStore; childr
   }, [emulator]);
 
   useEffect(() => {
-    if (session) {
+    if (session && session !== previousSession.current) {
       setStarted(true);
-      setInstructionsOpen(true);
+      setInstructionsOpen(!hasEnteredVR.current);
+      hasEnteredVR.current = true;
       setError('');
-    } else if (previousSession.current) {
+    } else if (!session && previousSession.current) {
       setMode('overview');
       setInstructionsOpen(false);
       setPending(false);

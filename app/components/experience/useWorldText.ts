@@ -1,15 +1,21 @@
 import { useEffect, useMemo } from 'react';
 import { CanvasTexture, LinearFilter, SRGBColorSpace } from 'three';
 
-export function useWorldText(lines: readonly string[], panel = false) {
+type WorldTextOptions = { panel?: boolean; transparent?: boolean; backingOpacity?: number };
+
+export function useWorldText(lines: readonly string[], { panel = false, transparent = false, backingOpacity = 1 }: WorldTextOptions = {}) {
   const text = lines.join('\n');
   const texture = useMemo(() => {
     const canvas = document.createElement('canvas');
-    canvas.width = panel ? 1536 : 1024;
-    canvas.height = panel ? 1024 : text.includes('\n') ? 256 : 160;
+    canvas.width = panel ? 1536 : transparent ? 512 : 1024;
+    canvas.height = panel ? 1024 : transparent ? 200 : text.includes('\n') ? 256 : 160;
     const context = canvas.getContext('2d')!;
-    context.fillStyle = '#090910';
-    context.fillRect(0, 0, canvas.width, canvas.height);
+    if (!transparent) {
+      context.globalAlpha = backingOpacity;
+      context.fillStyle = '#090910';
+      context.fillRect(0, 0, canvas.width, canvas.height);
+      context.globalAlpha = 1;
+    }
     context.fillStyle = '#e8e4ef';
     context.textAlign = 'center';
     context.textBaseline = 'middle';
@@ -25,7 +31,7 @@ export function useWorldText(lines: readonly string[], panel = false) {
     result.minFilter = LinearFilter;
     result.generateMipmaps = false;
     return result;
-  }, [text, panel]);
+  }, [text, panel, transparent, backingOpacity]);
   useEffect(() => () => texture.dispose(), [texture]);
   return texture;
 }

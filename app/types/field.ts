@@ -19,6 +19,7 @@ export type CoreConfig = {
 export type ShellConfig = {
   geometry: 'sphere' | 'icosahedron';
   radius: number;
+  walkable?: boolean; // structural by default; false for decorative shells
   detail?: number; // icosahedron only, 0 = very faceted
   color: string;
   opacity?: number;

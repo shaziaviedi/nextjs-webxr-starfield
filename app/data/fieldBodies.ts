@@ -302,7 +302,7 @@ export const FIELD_BODIES: CelestialBodyConfig[] = [
     id: 'blue-lantern',
     mass: 7,
     motion: { type: 'drift', home: [-14, 3, 1], amplitude: [0.18, 0.15, 0.2], period: 140 },
-    core: { radius: 1.6, color: PALETTE.coolBlue, haloScale: 1.35, haloOpacity: 0.035, pulseSpeed: 0.25 },
+    core: { radius: 1.6, color: PALETTE.dustyLavender, haloScale: 1.35, haloOpacity: 0.035, pulseSpeed: 0.25 },
   },
   {
     id: 'quiet-tide',
@@ -323,8 +323,8 @@ export const FIELD_BODIES: CelestialBodyConfig[] = [
     tilt: [0.2, 0.3, -0.4],
     rotationSpeed: -0.03,
     shells: [
-      { geometry: 'icosahedron', radius: 1.6, detail: 0, color: PALETTE.deepBlue, flatShading: true, roughness: 0.7, emissiveIntensity: 0.12 },
-      { geometry: 'sphere', radius: 1.85, color: PALETTE.coolBlue, opacity: 0.04, emissiveIntensity: 0.12 },
+      { geometry: 'icosahedron', radius: 1.6, detail: 0, color: PALETTE.mutedViolet, flatShading: true, roughness: 0.7, emissiveIntensity: 0.12 },
+      { geometry: 'sphere', radius: 1.85, color: PALETTE.dustyLavender, opacity: 0.04, emissiveIntensity: 0.12 },
     ],
   },
   {

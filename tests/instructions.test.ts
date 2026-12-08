@@ -1,78 +1,8 @@
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
-import { Group, PerspectiveCamera, Vector3 } from 'three';
-import { INSTRUCTIONS, MOVEMENT_HINT_DURATION } from '../app/experience/instructions';
-import { createMovementHints } from '../app/experience/movementHints';
-import type { MovementHint } from '../app/experience/movementHints';
-import { placeWorldPanel } from '../app/experience/xrPanel';
-import { Player } from '../app/simulation/player/Player';
-
-function setup() {
-  const player = new Player({ id: 'local', ownership: 'local' });
-  const messages: (MovementHint | null)[] = [];
-  const timers: { callback: () => void; cancelled: boolean }[] = [];
-  const hints = createMovementHints(player, (hint) => messages.push(hint), (callback, duration) => {
-    assert.equal(duration, MOVEMENT_HINT_DURATION);
-    const timer = { callback, cancelled: false };
-    timers.push(timer);
-    return () => { timer.cancelled = true; };
-  });
-  return { player, messages, timers, hints };
-}
-
-test('actual model transitions replace a single hint and unchanged frames never restart its timer', () => {
-  const { player, messages, timers, hints } = setup();
-  hints.setEnabled(true, 'desktop');
-  assert.equal(messages.at(-1)?.label, 'Walking');
-  for (let i = 0; i < 120; i++) {
-    player.movementState = 'WALKING_GROUND';
-    hints.setEnabled(true, 'desktop');
-  }
-  assert.equal(timers.length, 1);
-  for (const [state, label] of [['LAUNCHING', 'Launching'], ['FLOATING', 'Floating'], ['PLANET_CAPTURE', 'Gravitational capture'], ['WALKING_PLANET', 'Planetary surface'], ['DETACHING', 'Floating']] as const) {
-    player.movementState = state;
-    assert.equal(messages.at(-1)?.label, label);
-  }
-  assert.equal(timers.filter((timer) => !timer.cancelled).length, 1);
-  const latest = messages.at(-1);
-  timers[0].callback();
-  assert.equal(messages.at(-1), latest, 'an old queued timeout cannot hide a newer state');
-  timers.at(-1)!.callback();
-  assert.equal(messages.at(-1), null);
-  hints.setEnabled(true, 'desktop');
-  assert.equal(messages.at(-1), null, 'expiry does not replay unchanged state');
-  hints.dispose();
-});
-
-test('menus and disabled modes clear hints, suppress transitions, and cancel pending cleanup', () => {
-  const { player, messages, timers, hints } = setup();
-  hints.setEnabled(true, 'desktop');
-  hints.setEnabled(false, 'desktop');
-  assert.equal(messages.at(-1), null);
-  assert.ok(timers[0].cancelled);
-  const count = messages.length;
-  player.movementState = 'WALKING_PLANET';
-  assert.equal(messages.length, count);
-  hints.setEnabled(true, 'desktop');
-  assert.match(messages.at(-1)?.detail ?? '', /Press Space to detach/);
-  hints.dispose();
-  const after = messages.length;
-  player.movementState = 'FLOATING';
-  timers.forEach((timer) => timer.callback());
-  assert.equal(messages.length, after, 'disposed listeners and queued timers cannot publish');
-});
-
-test('VR uses the same movement states and describes the implemented controller detach binding', () => {
-  const { player, messages, hints } = setup();
-  hints.setEnabled(true, 'vr');
-  player.movementState = 'WALKING_PLANET';
-  assert.equal(messages.at(-1)?.label, 'Planetary surface');
-  assert.match(messages.at(-1)?.detail ?? '', /Press A to detach/);
-  assert.match(INSTRUCTIONS.vr.availability, /Upright view/);
-  assert.ok(INSTRUCTIONS.firstPerson.controls.some(([control]) => control === 'Space on a planet'));
-  assert.ok(INSTRUCTIONS.vr.controls.some(([control]) => control === 'Hand ray'));
-  hints.dispose();
-});
+import { Group, PerspectiveCamera, Quaternion, Vector3 } from 'three';
+import { INSTRUCTIONS } from '../app/experience/instructions';
+import { placeInstructionAccess, placeWorldPanel, XR_INSTRUCTION_ACCESS } from '../app/experience/xrPanel';
 
 test('world panel is two metres ahead, upright despite head tilt, and stays anchored until reopened', () => {
   const viewer = new PerspectiveCamera();
@@ -91,4 +21,41 @@ test('world panel is two metres ahead, upright despite head tilt, and stays anch
   assert.ok(panel.position.equals(anchor));
   placeWorldPanel(panel, viewer);
   assert.ok(!panel.position.equals(anchor));
+});
+
+test('instruction access stays in the upper right at comfortable depth through origin motion and head rotation', () => {
+  const origin = new Group();
+  const viewer = new PerspectiveCamera();
+  origin.add(viewer);
+  const indicator = new Group();
+  const eye = new Vector3();
+  const orientation = new Quaternion();
+  for (const yaw of [0, Math.PI / 2, Math.PI, -Math.PI / 2]) {
+    origin.position.set(yaw * 3, 5, -8);
+    origin.rotation.set(0, yaw, 0);
+    viewer.position.set(0.12, 1.6, -0.2);
+    viewer.rotation.set(0.35, -0.5, 0.2, 'YXZ');
+    origin.updateMatrixWorld(true);
+    placeInstructionAccess(indicator, viewer);
+    viewer.getWorldPosition(eye);
+    viewer.getWorldQuaternion(orientation);
+    const local = indicator.position.clone().sub(eye).applyQuaternion(orientation.invert());
+    assert.ok(Math.abs(local.x - XR_INSTRUCTION_ACCESS.horizontalOffset) < 1e-8);
+    assert.ok(Math.abs(local.y - XR_INSTRUCTION_ACCESS.verticalOffset) < 1e-8);
+    assert.ok(Math.abs(local.z + XR_INSTRUCTION_ACCESS.distance) < 1e-8);
+    assert.ok(indicator.position.distanceTo(eye) > 2 && indicator.position.distanceTo(eye) < 2.5);
+    const yawDegrees = Math.atan2(local.x, -local.z) * 180 / Math.PI;
+    const pitchDegrees = Math.atan2(local.y, Math.hypot(local.x, local.z)) * 180 / Math.PI;
+    assert.ok(yawDegrees > 15 && yawDegrees < 25);
+    assert.ok(pitchDegrees > 10 && pitchDegrees < 20);
+    assert.ok(indicator.quaternion.angleTo(viewer.getWorldQuaternion(orientation)) < 1e-8);
+    assert.ok(local.y - XR_INSTRUCTION_ACCESS.height / 2 > 0.28, 'access stays clear of lower movement feedback');
+  }
+});
+
+test('instructions retain desktop and VR control mappings separately from movement dialogue', () => {
+  assert.match(INSTRUCTIONS.vr.availability, /Upright view/);
+  assert.ok(INSTRUCTIONS.firstPerson.controls.some(([control]) => control === 'Space on a planet'));
+  assert.ok(INSTRUCTIONS.vr.controls.some(([control]) => control === 'Hand ray'));
+  assert.ok(INSTRUCTIONS.vr.controls.some(([control, action]) => control === 'A on a planet' && action.includes('detach')));
 });

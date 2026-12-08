@@ -14,6 +14,7 @@ export const skyboxFragmentShader = /* glsl */ `
   uniform vec3 uSecondary;
   uniform vec3 uPlum;
   uniform float uIntensity;
+  uniform float uCoverage;
   uniform float uVariation;
   uniform float uNoiseStrength;
   varying vec3 vDirection;
@@ -26,9 +27,10 @@ export const skyboxFragmentShader = /* glsl */ `
   void main() {
     vec3 d = normalize(vDirection);
     float variation = uVariation * (d.x * d.z + 0.35 * d.y * d.x);
-    float violet = smoothstep(-0.45, 0.95, dot(d, normalize(vec3(-0.55, 0.15, -0.82))) + variation);
-    float indigo = smoothstep(-0.3, 0.9, dot(d, normalize(vec3(0.6, -0.4, 0.69))) - variation * 0.5);
-    float plum = smoothstep(0.05, 0.95, dot(d, normalize(vec3(0.7, 0.6, -0.38))) + variation * 0.3);
+    float coverage = clamp(uCoverage, 0.0, 1.0);
+    float violet = smoothstep(mix(0.75, -0.45, coverage), 0.98, dot(d, normalize(vec3(-0.55, 0.15, -0.82))) + variation);
+    float indigo = smoothstep(mix(0.8, -0.3, coverage), 0.98, dot(d, normalize(vec3(0.6, -0.4, 0.69))) - variation * 0.5);
+    float plum = smoothstep(mix(0.85, 0.05, coverage), 0.98, dot(d, normalize(vec3(0.7, 0.6, -0.38))) + variation * 0.3);
     vec3 color = mix(uBaseColor, uDeepPurple, violet * uIntensity);
     color = mix(color, uSecondary, indigo * uIntensity * 0.5);
     color = mix(color, uPlum, plum * uIntensity * 0.35);

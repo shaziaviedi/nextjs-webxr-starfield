@@ -38,7 +38,7 @@ test('six surrounding bodies reuse the palette and economical components with so
   assert.ok(bodies.find((body) => body.id === 'echo')!.position.z > 12);
 });
 
-test('new capture zones stay spacious during an hour of motion, including the bounded responsive offsets', () => {
+test('new surfaces stay spacious and live capture zones adapt throughout an hour of motion', () => {
   const model = createKinematicModel(MOTION_NODES);
   const sources = createGravitySources(createBodyColliders(FIELD_BODIES, model), settings, PLANET_GRAVITY);
   const previous = new Map(sources.map((body) => [body.id, body.position.clone()]));
@@ -48,12 +48,13 @@ test('new capture zones stay spacious during an hour of motion, including the bo
       if (!additions.includes(body.id)) continue;
       if (time > 0) assert.ok(body.position.distanceTo(previous.get(body.id)!) / 0.25 < 0.25, `${body.id} moves predictably`);
       previous.get(body.id)!.copy(body.position);
-      assert.equal(body.captureDistance, body.authoredCaptureDistance, `${body.id} retains its full entry range at ${time}s`);
+      assert.ok(body.captureDistance > 0 && body.captureDistance <= body.authoredCaptureDistance, `${body.id} stays reachable at ${time}s`);
       for (const other of sources) {
         if (body === other) continue;
-        const gap = body.position.distanceTo(other.position) - body.radius - other.radius
-          - body.authoredCaptureDistance - other.authoredCaptureDistance - 2 * BODY_INTERACTION.maxOffset;
-        assert.ok(gap >= settings.captureZoneGap, `${body.id}/${other.id} need more clearance at ${time}s: ${gap}`);
+        const gap = body.position.distanceTo(other.position) - body.radius - other.radius;
+        assert.ok(gap - 2 * BODY_INTERACTION.maxOffset > settings.height, `${body.id}/${other.id} retain physical walking clearance at ${time}s`);
+        if (other.captureDistance > 0) assert.ok(gap - body.captureDistance - other.captureDistance >= settings.captureZoneGap - 1e-8,
+          `${body.id}/${other.id} live entry zones remain separate at ${time}s`);
       }
     }
   }

@@ -7,12 +7,17 @@ export type BodyCollider = {
   radius: number;
 };
 
-// use live positions; decorative rings, halos and transparent shells are not solid
+// Geometric shells use their circumscribed sphere for stable spherical walking.
+export function getWalkableRadius(body: CelestialBodyConfig): number {
+  return Math.max(body.core?.radius ?? 0, ...(body.shells ?? [])
+    .filter((shell) => shell.walkable !== false)
+    .map((shell) => shell.radius));
+}
+
+// Rings, particle clouds and core halos never contribute to the surface.
 export function createBodyColliders(bodies: readonly CelestialBodyConfig[], model: FieldMotionModel): BodyCollider[] {
   return bodies.flatMap((body) => {
-    const radius = Math.max(body.core?.radius ?? 0, ...(body.shells ?? [])
-      .filter((shell) => !shell.wireframe && (shell.opacity ?? 1) >= 1)
-      .map((shell) => shell.radius));
+    const radius = getWalkableRadius(body);
     const position = model.getPosition(body.id);
     return position && radius > 0 ? [{ id: body.id, position, radius }] : [];
   });
