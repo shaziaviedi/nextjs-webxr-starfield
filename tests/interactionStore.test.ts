@@ -77,6 +77,7 @@ test('invalid inputs and shader overflow are rejected; bad frame deltas are igno
   }
   assert.throws(() => store.upsert({ ...source(), position: [Infinity, 0, 0] }), RangeError);
   assert.throws(() => store.upsert({ ...source(), strength: Number.MAX_VALUE }), RangeError);
+  for (const falloff of [0, -1, NaN, Infinity]) assert.throws(() => store.upsert({ ...source(), falloff }), RangeError);
   assert.throws(() => store.configure({ recoverySpeed: 0 }), RangeError);
   store.upsert(source());
   for (const delta of [0, -1, NaN, Infinity]) store.step(delta);

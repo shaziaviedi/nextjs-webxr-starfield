@@ -6,6 +6,7 @@ import { OverviewControls } from '../controls/OverviewControls';
 import { PlayerManager } from './PlayerManager';
 import { usePlayers } from './PlayerProvider';
 import { XRLocomotionControls } from '../xr/XRLocomotionControls';
+import { GravityDebug } from './GravityDebug';
 
 export function PlayerExperience() {
   const { started, instructionsOpen } = useExperience();
@@ -18,6 +19,7 @@ export function PlayerExperience() {
       <PlayerManager />
       <MovementFeedback />
       <MovementHintRuntime />
+      {process.env.NODE_ENV === 'development' && <GravityDebug />}
     </>
   );
 }

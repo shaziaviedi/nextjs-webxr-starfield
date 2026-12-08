@@ -28,7 +28,7 @@ test('overview/distant bodies keep canonical size; capture expands smoothly with
   for (let i = 0; i < 60; i++) scale.step(player, 1 / 60, false);
   assert.equal(scale.getScale(body.id), 1);
   assert.equal(body.radius, 1);
-  sim.step(player, 1 / 60);
+  for (let i = 0; i < 9; i++) sim.step(player, 1 / 60);
   assert.equal(player.movementState, 'PLANET_CAPTURE');
   let previous = scale.colliders[0].radius;
   for (let i = 0; i < 900; i++) {
@@ -97,7 +97,7 @@ test('nearby solids limit enlargement and a second planet has its own contextual
   ];
   const scale = createContextualPlanetScale(createGravitySources(bodies, settings), config, settings);
   const sim = createPlayerLocomotion(settings, scale.colliders, []);
-  const player = new Player({ id: 'local', ownership: 'local', position: new Vector3(0, 13, 0), movementState: 'FLOATING' });
+  const player = new Player({ id: 'local', ownership: 'local', position: new Vector3(0, 12, 0), movementState: 'FLOATING' });
   const advance = () => { for (let i = 0; i < 1200; i++) { scale.step(player, 1 / 60, true); sim.step(player, 1 / 60); } };
   advance();
   assert.equal(player.support?.id, 'a');
@@ -106,7 +106,7 @@ test('nearby solids limit enlargement and a second planet has its own contextual
   const relocate = (actor: Player) => {
     actor.support = null;
     actor.movementState = 'FLOATING';
-    actor.position.copy(bodies[1].position).add(new Vector3(0, 3, 0));
+    actor.position.copy(bodies[1].position).add(new Vector3(0, 1.2, 0));
     actor.velocity.set(0, 0, 0);
   };
   relocate(player);

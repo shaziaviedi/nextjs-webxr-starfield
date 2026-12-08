@@ -29,7 +29,7 @@ export function createInteractionStore() {
   const freeIndices = new Set<number>();
   let nextIndex = 0;
   let capacity = 8;
-  // Two RGBA texels per source: world xyz/radius, then force/glow/age/padding.
+  // The last channel stores falloff; a negative sign confines glow to the force radius.
   let data = new Float32Array(capacity * 8);
   const texture = new DataTexture(data, capacity * 2, 1, RGBAFormat, FloatType);
   texture.needsUpdate = true;
@@ -56,6 +56,7 @@ export function createInteractionStore() {
       positive(source.radius, 'radius');
       positive(source.strength, 'strength', true);
       if (source.responseSpeed !== undefined) positive(source.responseSpeed, 'responseSpeed');
+      if (source.falloff !== undefined) positive(source.falloff, 'falloff');
       let slot = slots.get(source.id);
       if (!slot) {
         const free = freeIndices.values().next().value;
@@ -119,21 +120,24 @@ export function createInteractionStore() {
         const target = source.active && !retiring ? source.strength : 0;
         const offset = index * 8;
         const current = data[offset + 4];
-        const blend = target > current ? sourceRise : recover;
+        const blend = target > current || (source.localized && !retiring) ? sourceRise : recover;
         const strength = current + (target - current) * blend;
         data[offset + 4] = strength;
-        // Light has its own envelope; force recovery stays unchanged.
+        // Light recovers separately from displacement.
         const glowTarget = Math.min(3, target);
         const glow = data[offset + 5];
         data[offset + 5] = glow + (glowTarget - glow) * (glowTarget > glow ? glowRise : glowRecover);
         data[offset + 6] = Math.min(10, data[offset + 6] + delta);
+        data[offset + 7] = (source.localized ? -1 : 1) * (source.falloff ?? 1);
 
         // fade at the release point instead of following later pointer movement
         if (source.active && !retiring) {
           for (let axis = 0; axis < 3; axis++) {
-            data[offset + axis] += (source.position[axis] - data[offset + axis]) * sourceRise;
+            if (source.localized) data[offset + axis] = source.position[axis];
+            else data[offset + axis] += (source.position[axis] - data[offset + axis]) * sourceRise;
           }
-          data[offset + 3] += (source.radius - data[offset + 3]) * sourceRise;
+          if (source.localized) data[offset + 3] = source.radius;
+          else data[offset + 3] += (source.radius - data[offset + 3]) * sourceRise;
         }
         // Below 0.01 mm, freeing the slot cannot produce a visible discontinuity.
         if (target === 0 && strength < 0.00001) {

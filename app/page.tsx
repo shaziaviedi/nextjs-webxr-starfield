@@ -17,13 +17,12 @@ import { XRInteractionRuntime } from "./components/xr/XRInteractionRuntime";
 import { MOTION_NODES } from "./data/fieldBodies";
 import { XR_SESSION_OPTIONS } from "./data/xrSession";
 import { installRenderDiagnostics } from "./simulation/renderDiagnostics";
+import { SKYBOX } from "./data/skybox";
+import { SpaceBackground } from "./components/environment/SpaceBackground";
 
 const emulate = process.env.NODE_ENV === 'development' && typeof window !== 'undefined'
   && new URLSearchParams(window.location.search).get('xrEmulate') === '1';
 const store = createXRStore({ ...XR_SESSION_OPTIONS, emulate: emulate ? { type: 'metaQuest3', inject: true, syntheticEnvironment: false } : false });
-
-// bg + fog same colour so far stuff fades out instead of cutting off
-const VOID_COLOR = "#030308";
 
 export default function Home() {
   return (
@@ -35,8 +34,9 @@ export default function Home() {
               onCreated={({ gl }) => { if (process.env.NODE_ENV === 'development') installRenderDiagnostics(gl); }}
               fallback={<p>StarField requires WebGL 2. Try a browser with hardware graphics enabled.</p>}>
               <XR store={store}>
-                <color attach="background" args={[VOID_COLOR]} />
-                <fog attach="fog" args={[VOID_COLOR, 12, 45]} />
+                <color attach="background" args={[SKYBOX.baseColor]} />
+                <fog attach="fog" args={[SKYBOX.fogColor, SKYBOX.fogNear, SKYBOX.fogFar]} />
+                <SpaceBackground />
 
                 {/* dim on purpose, the bodies do most of the glowing. no shadows (too heavy for xr) */}
                 <hemisphereLight args={["#5a6a9a", "#000000", 0.25]} />

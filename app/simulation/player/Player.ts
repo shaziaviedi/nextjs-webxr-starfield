@@ -48,6 +48,9 @@ export class Player {
     activePlanet: null as string | null, closestPlanetDistance: Infinity,
     fieldContact: null as string | null, gravityDirection: new Vector3(),
     landingTarget: new Vector3(), cooldown: 0, fieldCooldown: 0, excludedPlanet: null as string | null,
+    captureImmune: false, escapeDistance: Infinity, escapeRequiredDistance: 0,
+    escapeZones: [] as string[], nearbyCaptureZones: [] as string[], captureCandidate: null as string | null,
+    escapeZoneRadii: new Map<string, number>(),
   };
   private movement: MovementState;
   private onGround: boolean;

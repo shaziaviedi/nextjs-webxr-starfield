@@ -39,3 +39,12 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# local AI workflows
+/.agents/
+/.codex/
+/.cursor/
+/.claude/
+/AGENTS.md
+/CLAUDE.md
+/GEMINI.md

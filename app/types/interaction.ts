@@ -8,6 +8,8 @@ export type InteractionSource = {
   // radial displacement in metres, before the shared cap
   strength: number;
   responseSpeed?: number;
+  falloff?: number;
+  localized?: boolean;
   active: boolean;
   type?: 'pointer' | 'player' | 'xr' | 'test';
 };

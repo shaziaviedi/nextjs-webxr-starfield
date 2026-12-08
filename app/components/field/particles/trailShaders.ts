@@ -40,11 +40,12 @@ const header = /* glsl */ `
       vec3 away = p - source.xyz;
       float radius = max(source.w, 0.0001);
       float distanceSquared = dot(away, away);
-      if (distanceSquared >= radius * radius * max(1.0, uGlowPropagation) * max(1.0, uGlowPropagation)) continue;
+      float reach = radius * sourceReach(response);
+      if (distanceSquared >= reach * reach) continue;
       float distanceToSource = sqrt(distanceSquared);
-      glow += sourceGlow(response.y, distanceToSource, radius, response.z);
+      glow += sourceGlow(response, distanceToSource, radius);
       if (distanceSquared >= radius * radius) continue;
-      float falloff = 1.0 - smoothstep(0.0, radius, distanceToSource);
+      float falloff = sourceFalloff(response, distanceToSource, radius);
       displacement += away / sqrt(distanceSquared + 0.0001) * strength * falloff;
     }
     float magnitude = length(displacement);

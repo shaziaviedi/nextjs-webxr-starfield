@@ -4,6 +4,7 @@ import type { Player } from './Player';
 
 export type GravitySource = BodyCollider & {
   captureDistance: number;
+  authoredCaptureDistance: number;
   attractionStrength: number;
   maxCaptureVelocity: number;
   landingTolerance: number;
@@ -13,6 +14,7 @@ export type GravityTuning = {
   captureAcceleration: number;
   captureMaxVelocity: number;
   landingTolerance: number;
+  captureZoneGap?: number;
 };
 
 export function createGravitySources(
@@ -20,21 +22,35 @@ export function createGravitySources(
   settings: GravityTuning,
   overrides: Readonly<Record<string, Partial<Omit<GravitySource, 'id' | 'position'>>>> = {},
 ): GravitySource[] {
-  return bodies.map((body) => {
+  const zoneGap = settings.captureZoneGap ?? 0.8;
+  if (!Number.isFinite(zoneGap) || zoneGap < 0) throw new RangeError('Invalid capture zone gap');
+  const sources: GravitySource[] = bodies.map((body) => {
+    const inherited = body as Partial<GravitySource>;
+    const authoredCaptureDistance = overrides[body.id]?.captureDistance ?? inherited.authoredCaptureDistance ?? settings.captureDistance;
     const source = {
-      captureDistance: settings.captureDistance,
       attractionStrength: settings.captureAcceleration,
       maxCaptureVelocity: settings.captureMaxVelocity,
       landingTolerance: settings.landingTolerance,
       ...body,
       ...overrides[body.id],
+      authoredCaptureDistance,
+      get captureDistance(): number {
+        let reach = authoredCaptureDistance;
+        for (const other of sources) {
+          if (other.id === body.id) continue;
+          const gap = body.position.distanceTo(other.position) - this.radius - other.radius - zoneGap;
+          reach = Math.min(reach, Math.max(0, gap * 0.5));
+        }
+        return reach;
+      },
       get radius() { return overrides[body.id]?.radius ?? body.radius; },
     };
-    for (const key of ['radius', 'captureDistance', 'attractionStrength', 'maxCaptureVelocity', 'landingTolerance'] as const) {
+    for (const key of ['radius', 'authoredCaptureDistance', 'attractionStrength', 'maxCaptureVelocity', 'landingTolerance'] as const) {
       if (!Number.isFinite(source[key]) || source[key] <= 0) throw new RangeError(`Invalid gravity source ${body.id}: ${key}`);
     }
     return source;
   });
+  return sources;
 }
 
 const WORLD_UP = new Vector3(0, 1, 0);

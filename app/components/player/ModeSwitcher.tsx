@@ -33,6 +33,8 @@ function PlayerDebug() {
         `field: ${debug.fieldContact ?? 'none'}`, `gravity: ${vector(debug.gravityDirection)}`,
         `UP: ${vector(player.localUp)}`, `target: ${vector(debug.landingTarget)}`,
         `recapture: ${debug.cooldown.toFixed(2)} s (${debug.excludedPlanet ?? 'none'})`,
+        `capture immunity: ${debug.captureImmune ? 'active' : 'ready'}`, `escape gap: ${debug.escapeDistance.toFixed(2)} / ${debug.escapeRequiredDistance.toFixed(2)} m`,
+        `nearby zones: ${debug.nearbyCaptureZones.join(', ') || 'none'}`,
         `field cooldown: ${debug.fieldCooldown.toFixed(2)} s`,
       ].join('\n');
     };

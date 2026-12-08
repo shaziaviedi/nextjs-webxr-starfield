@@ -2,6 +2,9 @@
 
 Date: December 6, 2026. Target: Meta Quest 3S, Meta Quest Browser, immersive WebXR over HTTPS.
 
+The later [Quest particle tuning](QUEST_PARTICLE_TUNING.md) supersedes the particle budgets,
+stereo point sizing and hand/controller reach described in this dated audit.
+
 ## Result
 
 The browser/R3F/Three/WebXR architecture is preserved. Local automated checks and production rendering pass. Development emulation exercises entry, body/controller/palm source registration, hand/controller switching, tracking loss, exit and re-entry. **Actual Meta Quest 3S compatibility and native headset performance: NOT VERIFIED.** No physical headset was available.

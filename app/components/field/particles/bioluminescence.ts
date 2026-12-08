@@ -29,10 +29,16 @@ export const bioluminescenceGLSL = /* glsl */ `
   uniform float uBloomThreshold;
   uniform float uHaloSize;
 
-  float sourceGlow(float strength, float distanceToSource, float radius, float age) {
-    float spread = mix(1.0, uGlowPropagation, smoothstep(0.0, uPropagationDuration, age));
+  float sourceReach(vec4 response) {
+    return response.w < 0.0 ? 1.0 : max(1.0, uGlowPropagation);
+  }
+  float sourceFalloff(vec4 response, float distanceToSource, float radius) {
+    return pow(1.0 - smoothstep(0.0, radius, distanceToSource), max(0.01, abs(response.w)));
+  }
+  float sourceGlow(vec4 response, float distanceToSource, float radius) {
+    float spread = mix(1.0, sourceReach(response), smoothstep(0.0, uPropagationDuration, response.z));
     float envelope = 1.0 - smoothstep(0.0, radius * spread, distanceToSource);
-    return strength * pow(envelope, uGlowFalloff);
+    return response.y * pow(envelope, uGlowFalloff * max(0.01, abs(response.w)));
   }
   float glowResponse(float activation) {
     return 1.0 + (uInteractionBrightness - 1.0) * (1.0 - exp(-max(0.0, activation)));

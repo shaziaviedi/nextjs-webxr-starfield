@@ -2,6 +2,7 @@ import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
 import { Matrix4, Quaternion, Vector3 } from 'three';
 import { XR_INTERACTION } from '../app/data/xrInteraction';
+import type { XRInteractionSettings } from '../app/data/xrInteraction';
 import { createInteractionStore } from '../app/simulation/interactionStore';
 import { createXRInteractions } from '../app/simulation/xr/xrInteractions';
 import { createParticleTrailHistory } from '../app/simulation/particleTrailHistory';
@@ -16,9 +17,9 @@ function controller(handedness: XRHandedness): XRInputSource {
 function hand(handedness: XRHandedness): XRInputSource {
   return { handedness, targetRayMode: 'tracked-pointer', hand: new Map([['wrist', {}], ['middle-finger-metacarpal', {}]]) } as unknown as XRInputSource;
 }
-function setup() {
+function setup(settings: XRInteractionSettings = XR_INTERACTION) {
   const registry = createInteractionStore();
-  const runtime = createXRInteractions(registry);
+  const runtime = createXRInteractions(registry, settings);
   const reference = {} as XRReferenceSpace;
   const origin = new Matrix4();
   const poses = new Map<XRSpace, XRPose | null>();
@@ -228,4 +229,78 @@ test('XR motion increases shared glow and records bounded, fading trail history 
   assert.equal(history.active, false);
   assert.equal(history.uniforms.uTrailHistory.value, storage, 'history reuses the same bounded texture');
   history.dispose();
+});
+
+test('touch sources publish small independent radii, close-range falloff and bounded tracking lag at headset frame rates', () => {
+  for (const fps of [30, 72, 90, 120]) {
+    const s = setup(), left = controller('left'), right = controller('right');
+    s.sources.push(left, right);
+    for (let i = 0; i < fps; i++) {
+      const x = i * 2 / fps;
+      s.trackController(left, pose(x, 1.2, -2));
+      s.trackController(right, pose(-x, 1.2, -2));
+      s.step(1 / fps);
+      const input = s.registry.uniforms.uInteractionTexture.value.image.data as Float32Array;
+      for (const [side, target, index] of [['left', x, 1], ['right', -x, 2]] as const) {
+        const tracked = s.runtime.getPose(side);
+        assert.ok(Math.abs(tracked.position.x - target) <= XR_INTERACTION.controller.maximumPositionLag + 1e-7);
+        assert.ok(Math.abs(input[index * 8] - tracked.position.x) < 1e-6, 'the texture adds no second position filter');
+        assert.ok(Math.abs(input[index * 8 + 3] - 0.3) < 1e-6);
+        assert.equal(input[index * 8 + 7], -2, 'signed falloff confines both live and historical glow');
+      }
+    }
+    assert.equal(s.active().length, 3);
+    assert.ok(s.active()[0].strength < XR_INTERACTION.controller.strength, 'body influence stays gentle');
+  }
+});
+
+test('slow touch is subtle, fast motion increases bounded force and glow, and hands keep their smaller radius', () => {
+  const s = setup(), left = hand('left'), right = controller('right');
+  s.sources.push(left, right);
+  s.trackHand(left, -0.4); s.trackController(right, pose(0.4));
+  for (let i = 0; i < 90; i++) s.step(1 / 90);
+  const idle = s.active().find((source) => source.id.endsWith('right'))!.strength;
+  const input = s.registry.uniforms.uInteractionTexture.value.image.data as Float32Array;
+  const glow = input[21];
+  for (let i = 0; i < 90; i++) { s.trackController(right, pose(0.4 + i * 2 / 90)); s.step(1 / 90); }
+  const moving = s.active().find((source) => source.id.endsWith('right'))!;
+  assert.ok(moving.strength > idle * 2);
+  assert.ok(moving.strength <= XR_INTERACTION.controller.maximumStrength);
+  assert.ok(input[21] > glow);
+  assert.equal(s.active().find((source) => source.id.endsWith('left'))!.radius, 0.25);
+  assert.equal(moving.radius, 0.3);
+  for (let i = 0; i < 180; i++) s.step(1 / 90);
+  assert.ok(Math.abs(input[20] - idle) < 1e-5, 'force settles promptly rather than leaving a strong moving-hand bubble');
+});
+
+test('touch falloff metadata persists in bounded trail history and is cleared on tracking loss', () => {
+  const s = setup(), left = controller('left');
+  s.sources.push(left); s.trackController(left, pose(-0.5));
+  const history = createParticleTrailHistory();
+  for (let i = 0; i < 90; i++) { s.step(1 / 90); history.step(i / 90, s.registry.uniforms); }
+  const texels = history.uniforms.uTrailHistory.value.image.data as Float32Array;
+  const offset = history.uniforms.uTrailHead.value * history.uniforms.uTrailHistorySize.value.x * 4;
+  assert.ok(Array.from(texels.subarray(offset + 4, offset + 4 + 16)).filter((_, index) => index % 8 === 7).every((value) => value === -2));
+  s.trackController(left, null); s.step(1 / 90);
+  const data = s.registry.uniforms.uInteractionTexture.value.image.data as Float32Array;
+  assert.ok(data.subarray(8, 16).every((value) => value === 0));
+  assert.equal(s.active().length, 1);
+  history.dispose();
+});
+
+test('left and right touch tuning can vary independently without changing the body source', () => {
+  const s = setup({ ...XR_INTERACTION, sides: {
+    left: { radiusMultiplier: 0.75, strengthMultiplier: 0.5 },
+    right: { radiusMultiplier: 1.1, strengthMultiplier: 0.8 },
+  } });
+  const left = controller('left'), right = controller('right');
+  s.sources.push(left, right);
+  s.trackController(left, pose(-0.5)); s.trackController(right, pose(0.5)); s.step();
+  const sources = s.active();
+  assert.equal(sources[0].radius, XR_INTERACTION.body.radius);
+  assert.equal(sources[0].strength, XR_INTERACTION.body.strength);
+  assert.equal(sources[1].radius, XR_INTERACTION.controller.radius * 0.75);
+  assert.equal(sources[1].strength, XR_INTERACTION.controller.strength * 0.5);
+  assert.equal(sources[2].radius, XR_INTERACTION.controller.radius * 1.1);
+  assert.equal(sources[2].strength, XR_INTERACTION.controller.strength * 0.8);
 });

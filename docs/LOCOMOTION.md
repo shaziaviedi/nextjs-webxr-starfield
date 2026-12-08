@@ -4,6 +4,10 @@ Implemented and tested 2026-11-17. Extends the existing Player, R3F bridge, fiel
 collision queries and live body-motion model. No particle/artwork, orbit, renderer, dependency
 or WebXR infrastructure changes.
 
+The 2026-12-08 [planetary escape update](GRAVITY_ESCAPE.md) supersedes the original
+detach cooldown behavior and adjusts selected close orbital paths. Validation below records
+the original consolidation; current shared desktop/XR behavior is described in that update.
+
 ## What caused the previous behavior
 
 The previous launch was a 1.4 m/s sine-shaped target lasting 0.9 seconds, further smoothed by
@@ -27,8 +31,8 @@ interrupting simulation-driven movement. It now clears input intent while physic
 - Surface: radial `SurfaceAnchor`, exact spherical tangent stepping, continuous parallel
   transport across poles/underside, stable radius, moving-body attachment and other-body contact.
 - Detach: one Space press produces an outward impulse plus tangent/body translation velocity;
-  held Space cannot also ascend. The departed body is excluded from capture for 1.35 seconds,
-  while collision remains enabled and other bodies remain eligible.
+  held Space cannot also ascend. All planets are excluded until both the 1.35-second cooldown
+  and capsule clearance requirement pass; collision remains enabled throughout.
 - Orientation: body quaternion and local mouse-look are separate; minimal interpolated UP
   alignment preserves forward where possible. Eye height follows body UP. Free flight smoothly
   recovers world UP. Desktop code never writes headset poses during an XR session.

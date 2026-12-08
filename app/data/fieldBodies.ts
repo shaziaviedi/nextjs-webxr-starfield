@@ -12,12 +12,17 @@ const ANCHORS: MotionNode[] = [
   {
     id: 'lantern-pair-centre',
     mass: 0,
-    motion: { type: 'drift', home: [-4.8, 2.0, -5.5], amplitude: [0.15, 0.1, 0.15], period: 50 },
+    motion: { type: 'drift', home: [-4.8, 2.0, -3.5], amplitude: [0.15, 0.1, 0.15], period: 50 },
   },
   {
     id: 'cage-pair-centre',
     mass: 0,
     motion: { type: 'drift', home: [-3.5, 3.0, 6.5], amplitude: [0.2, 0.12, 0.2], period: 65 },
+  },
+  {
+    id: 'echo-pair-centre',
+    mass: 0,
+    motion: { type: 'drift', home: [1, 5, 18.5], amplitude: [0.15, 0.12, 0.15], period: 130 },
   },
 ];
 
@@ -28,7 +33,7 @@ const [LANTERN_ORBIT, EMBER_ORBIT] = createBinaryOrbits({
   anchorId: 'lantern-pair-centre',
   massA: LANTERN_MASS,
   massB: EMBER_MASS,
-  separation: 2.6,
+  separation: 3.4,
   period: 95,
   tilt: [0.35, 0, 0.15],
 });
@@ -43,6 +48,16 @@ const [CAGE_ORBIT, SHARD_ORBIT] = createBinaryOrbits({
   period: -140, // opposite way to lantern pair
   tilt: [0.2, 0, -0.35],
   phase: 1,
+});
+
+const [ECHO_ORBIT, UMBRA_ORBIT] = createBinaryOrbits({
+  anchorId: 'echo-pair-centre',
+  massA: 3,
+  massB: 2,
+  separation: 10,
+  period: 210,
+  tilt: [0.35, 0.2, -0.25],
+  phase: 0.6,
 });
 
 export const FIELD_BODIES: CelestialBodyConfig[] = [
@@ -101,7 +116,7 @@ export const FIELD_BODIES: CelestialBodyConfig[] = [
     motion: {
       type: 'orbit',
       parentId: 'mass',
-      radius: 8.5,
+      radius: 9.2,
       period: 220,
       tilt: [0.6, 0, 0.3],
       phase: 2.5,
@@ -144,7 +159,7 @@ export const FIELD_BODIES: CelestialBodyConfig[] = [
   {
     id: 'violet-cloud',
     mass: 6,
-    motion: { type: 'drift', home: [5.5, 3.6, -6.5], amplitude: [0.12, 0.2, 0.12], period: 45 },
+    motion: { type: 'drift', home: [8, 6, -3], amplitude: [0.12, 0.2, 0.12], period: 45 },
     rotationSpeed: 0.04,
     core: { radius: 0.08, color: PALETTE.paleViolet, haloScale: 4, haloOpacity: 0.1 },
     shells: [
@@ -168,7 +183,7 @@ export const FIELD_BODIES: CelestialBodyConfig[] = [
     motion: {
       type: 'orbit',
       parentId: 'violet-cloud',
-      radius: 2.8,
+      radius: 3.5,
       period: 75,
       tilt: [-0.4, 0, 0.5],
       eccentricity: 0.2,
@@ -235,7 +250,7 @@ export const FIELD_BODIES: CelestialBodyConfig[] = [
     // fastest orbit, contrast w/ the slow body
     id: 'mote',
     mass: 0.1,
-    motion: { type: 'orbit', parentId: 'low-body', radius: 2.4, period: 40, tilt: [0.25, 0, 0.2], phase: 3 },
+    motion: { type: 'orbit', parentId: 'low-body', radius: 3.6, period: 40, tilt: [0.25, 0, 0.2], phase: 3 },
     core: { radius: 0.03, color: PALETTE.coolBlue, haloScale: 4, haloOpacity: 0.2, pulseSpeed: 1.4 },
   },
 
@@ -270,6 +285,67 @@ export const FIELD_BODIES: CelestialBodyConfig[] = [
       opacity: 0.8,
       seed: 7,
     },
+  },
+
+  {
+    id: 'prism-rise',
+    mass: 10,
+    motion: { type: 'drift', home: [0, 14, -5], amplitude: [0.2, 0.18, 0.15], period: 110 },
+    tilt: [0.3, 0, -0.2],
+    rotationSpeed: 0.025,
+    shells: [
+      { geometry: 'icosahedron', radius: 1.8, detail: 1, color: PALETTE.deepViolet, flatShading: true, roughness: 0.6, metalness: 0.25, emissiveIntensity: 0.09 },
+      { geometry: 'icosahedron', radius: 2.1, detail: 1, color: PALETTE.paleViolet, wireframe: true, opacity: 0.12 },
+    ],
+  },
+  {
+    id: 'blue-lantern',
+    mass: 7,
+    motion: { type: 'drift', home: [-14, 3, 1], amplitude: [0.18, 0.15, 0.2], period: 140 },
+    core: { radius: 1.6, color: PALETTE.coolBlue, haloScale: 1.35, haloOpacity: 0.035, pulseSpeed: 0.25 },
+  },
+  {
+    id: 'quiet-tide',
+    mass: 14,
+    motion: { type: 'drift', home: [14, -10, -10], amplitude: [0.2, 0.15, 0.18], period: 150 },
+    rotationSpeed: 0.02,
+    shells: [
+      { geometry: 'sphere', radius: 2.1, color: PALETTE.dark, roughness: 0.4, metalness: 0.55, emissiveIntensity: 0.04 },
+    ],
+    rings: [
+      { innerRadius: 2.65, outerRadius: 2.69, color: PALETTE.warm, opacity: 0.22, tilt: [-1.1, 0.2, 0.4] },
+    ],
+  },
+  {
+    id: 'low-prism',
+    mass: 9,
+    motion: { type: 'drift', home: [-10, -10, -5], amplitude: [0.2, 0.15, 0.18], period: 125 },
+    tilt: [0.2, 0.3, -0.4],
+    rotationSpeed: -0.03,
+    shells: [
+      { geometry: 'icosahedron', radius: 1.6, detail: 0, color: PALETTE.deepBlue, flatShading: true, roughness: 0.7, emissiveIntensity: 0.12 },
+      { geometry: 'sphere', radius: 1.85, color: PALETTE.coolBlue, opacity: 0.04, emissiveIntensity: 0.12 },
+    ],
+  },
+  {
+    id: 'echo',
+    mass: 3,
+    motion: ECHO_ORBIT,
+    rotationSpeed: 0.035,
+    shells: [
+      { geometry: 'icosahedron', radius: 1.5, detail: 1, color: PALETTE.paleViolet, flatShading: true, roughness: 0.85, emissiveIntensity: 0.05 },
+      { geometry: 'icosahedron', radius: 1.75, detail: 0, color: PALETTE.white, wireframe: true, opacity: 0.09 },
+    ],
+  },
+  {
+    id: 'umbra',
+    mass: 2,
+    motion: UMBRA_ORBIT,
+    rotationSpeed: -0.04,
+    shells: [
+      { geometry: 'sphere', radius: 1.35, color: PALETTE.deepViolet, roughness: 0.5, metalness: 0.35, emissiveIntensity: 0.08 },
+    ],
+    particles: { count: 32, radius: 1.7, innerRadius: 1.45, color: PALETTE.warm, size: 0.025, spinSpeed: 0.025, opacity: 0.35, seed: 41 },
   },
 ];
 

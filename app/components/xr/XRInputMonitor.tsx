@@ -47,6 +47,7 @@ export function XRInputMonitor({ runtime }: { runtime: ReturnType<typeof createX
     setText(['XR input monitor', `Session: ${session ? session.visibilityState : 'inactive'}`,
       `Body: ${status.bodyTracked ? 'tracking' : 'untracked'}`, `Connected inputs: ${status.inputs.length}`,
       ...inputs.slice(0, 4), `Locomotion: ${localPlayer.movementState} · Anchor: ${localPlayer.support?.id ?? localPlayer.debug.activePlanet ?? 'none'}`,
+      `Capture: ${localPlayer.debug.captureImmune ? 'immune' : 'ready'} · ${localPlayer.debug.cooldown.toFixed(1)} s · Escape ${localPlayer.debug.escapeDistance.toFixed(1)} / ${localPlayer.debug.escapeRequiredDistance.toFixed(1)} m`,
       `Interaction sources: ${status.sourceCount} · Quality: ${quality}`,
       performance ? `${performance.meanMs.toFixed(1)} ms / p95 ${performance.p95Ms.toFixed(1)} · ${performance.targetHz ?? '?'} Hz target` : 'Frame timing: warming up',
       `Draws: ${gl.info.render.calls} · Geometry: ${gl.info.memory.geometries} · Textures: ${gl.info.memory.textures} · Shader errors: ${renderDiagnostics.shaderErrors}`,

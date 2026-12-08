@@ -25,6 +25,7 @@ export function createXRInteractions(registry: Registry, settings: XRInteraction
   const rotation = new Quaternion();
   const originRotation = new Quaternion();
   const matrix = new Matrix4();
+  const lag = new Vector3();
   const candidates = new Map<XRInputSource, { position: Vector3; orientation: Quaternion; status: XRInputStatus }>();
   let inputs: XRInputStatus[] = [];
 
@@ -60,6 +61,8 @@ export function createXRInteractions(registry: Registry, settings: XRInteraction
       const speed = Math.min(config.maximumSpeed, slot.previous.distanceTo(local) / delta);
       slot.speed += (speed - slot.speed) * blend;
       slot.filtered.lerp(local, blend);
+      lag.copy(slot.filtered).sub(local).clampLength(0, config.maximumPositionLag);
+      slot.filtered.copy(local).add(lag);
     }
     slot.previous.copy(local);
     slot.position.copy(slot.filtered).applyMatrix4(origin);
@@ -75,8 +78,9 @@ export function createXRInteractions(registry: Registry, settings: XRInteraction
     slot.tracked = true;
     registry.upsert({
       id: slot.id, type: 'xr', active: true, position: [slot.position.x, slot.position.y, slot.position.z],
-      radius: config.radius, responseSpeed: config.responseSpeed,
-      strength: Math.min(config.maximumStrength, config.strength + slot.speed * config.velocityInfluence),
+      radius: config.radius * (side === 'body' ? 1 : settings.sides[side].radiusMultiplier), responseSpeed: config.responseSpeed,
+      falloff: config.falloff, localized: true,
+      strength: Math.min(config.maximumStrength, (config.strength + slot.speed * config.velocityInfluence) * (side === 'body' ? 1 : settings.sides[side].strengthMultiplier)),
     });
   };
 

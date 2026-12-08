@@ -26,6 +26,8 @@ export type LocomotionSettings = GroundMovementSettings & {
   captureMaxVelocity: number;
   captureDamping: number;
   captureEscapeMargin: number;
+  captureDebounce: number;
+  minimumEscapeDistance: number;
   alignmentSpeed: number;
   landingTolerance: number;
   landingClearance: number;
@@ -49,6 +51,11 @@ type LocomotionRuntime = {
   excludedPlanetId?: string;
   recaptureCooldown: number;
   captureId?: string;
+  captureCandidate?: string;
+  captureEntryTime: number;
+  captureImmune: boolean;
+  escapeZones: Map<string, number>;
+  escapeDistance: number;
   previousBodies: Map<string, Vector3>;
   bodyVelocities: Map<string, Vector3>;
   tangentVelocity: Vector3;
@@ -86,6 +93,7 @@ export function createPlayerLocomotion(
     if (!state) {
       state = {
         armed: true, entryTime: 0, elapsed: 0, fieldCooldown: 0, recaptureCooldown: 0,
+        captureEntryTime: 0, captureImmune: false, escapeZones: new Map(), escapeDistance: Infinity,
         previousBodies: new Map(bodies.map((body) => [body.id, body.position.clone()])),
         bodyVelocities: new Map(bodies.map((body) => [body.id, new Vector3()])), tangentVelocity: new Vector3()
       };
@@ -98,23 +106,67 @@ export function createPlayerLocomotion(
     return body ? out.copy(state.previousBodies.get(id) ?? body.position).lerp(body.position, frameProgress) : undefined;
   };
   const releaseSupport = (player: Player, state: LocomotionRuntime) => {
+    startEscape(state, state.captureId ?? player.support?.id);
     player.support = null;
     state.captureId = undefined;
     state.elapsed = 0;
     player.movementState = 'FLOATING';
   };
   const beginCapture = (player: Player, state: LocomotionRuntime, id: string) => {
+    if (state.captureImmune || (state.captureId && state.captureId !== id) || gravityById.get(id)!.captureDistance <= 0) return false;
     player.support = null;
     state.captureId = id;
     state.entryTime = 0;
+    state.captureCandidate = undefined;
+    state.captureEntryTime = 0;
     player.movementState = 'PLANET_CAPTURE';
+    return true;
+  };
+  const startEscape = (state: LocomotionRuntime, origin?: string) => {
+    if (state.captureImmune) return;
+    state.captureImmune = true;
+    state.excludedPlanetId = origin;
+    state.recaptureCooldown = settings.recaptureCooldown;
+    state.captureCandidate = undefined;
+    state.captureEntryTime = 0;
+    state.escapeZones.clear();
+    const source = origin ? gravityById.get(origin) : undefined;
+    if (source) state.escapeZones.set(source.id, source.radius + source.authoredCaptureDistance);
+  };
+  const capsuleDistance = (player: Player, point: Vector3) => {
+    const r = settings.collisionRadius;
+    const dx = point.x - player.position.x - player.localUp.x * r;
+    const dy = point.y - player.position.y - player.localUp.y * r;
+    const dz = point.z - player.position.z - player.localUp.z * r;
+    const along = Math.max(0, Math.min(settings.height - 2 * r, dx * player.localUp.x + dy * player.localUp.y + dz * player.localUp.z));
+    return Math.hypot(dx - player.localUp.x * along, dy - player.localUp.y * along, dz - player.localUp.z * along) - r;
+  };
+  const updateEscape = (player: Player, state: LocomotionRuntime, frameProgress: number) => {
+    if (!state.captureImmune) return;
+    let clearance = Infinity;
+    for (const source of sources) {
+      getBodyPosition(source.id, state, frameProgress, center);
+      // Keep the larger departure region if contextual scaling shrinks the planet.
+      const radius = Math.max(state.escapeZones.get(source.id) ?? 0, source.radius + source.authoredCaptureDistance);
+      const gap = capsuleDistance(player, center) - radius;
+      if (gap <= settings.minimumEscapeDistance || state.escapeZones.has(source.id)) {
+        state.escapeZones.set(source.id, radius);
+        clearance = Math.min(clearance, gap);
+      }
+    }
+    state.escapeDistance = clearance;
+    if (state.recaptureCooldown <= 0 && clearance >= settings.minimumEscapeDistance && player.movementState !== 'DETACHING') {
+      state.captureImmune = false;
+      state.excludedPlanetId = undefined;
+      state.escapeZones.clear();
+    }
   };
   const beginLanding = (player: Player, contact: LandingContact) => {
     if (player.grounded || !contact.normal.toArray().every(Number.isFinite) || contact.normal.lengthSq() < 1e-12 || !contact.point.toArray().every(Number.isFinite)) return false;
     const state = getRuntime(player);
+    if (state.captureImmune || (player.movementState === 'PLANET_CAPTURE' && (state.captureId ?? player.support?.id) !== contact.id)) return false;
     if (contact.kind === 'body') {
-      if (!gravityById.has(contact.id) || (state.excludedPlanetId === contact.id && state.recaptureCooldown > 0)) return false;
-      beginCapture(player, state, contact.id);
+      if (!gravityById.has(contact.id) || !beginCapture(player, state, contact.id)) return false;
     } else {
       // future player collisions can submit contacts here
       if (!resolveExternal?.('player', contact.id, center)) return false;
@@ -126,20 +178,25 @@ export function createPlayerLocomotion(
     }
     return true;
   };
-  const selectCaptureSource = (player: Player, state: LocomotionRuntime, frameProgress: number) => {
-    if (player.grounded || player.movementState === 'PLANET_CAPTURE') return;
+  const selectCaptureSource = (player: Player, state: LocomotionRuntime, frameProgress: number, delta: number) => {
+    if (state.captureImmune || player.grounded || player.movementState === 'PLANET_CAPTURE') return;
     let nearest = Infinity;
     let selected: string | undefined;
     for (const source of sources) {
-      if (state.excludedPlanetId === source.id && state.recaptureCooldown > 0) continue;
+      const captureDistance = source.captureDistance;
+      if (captureDistance <= 0) continue;
       getBodyPosition(source.id, state, frameProgress, center);
       const gap = player.position.distanceTo(center) - source.radius;
-      if (gap <= source.captureDistance && gap < nearest) {
+      if (gap <= captureDistance && gap < nearest) {
         nearest = gap;
         selected = source.id;
       }
     }
-    if (selected) beginCapture(player, state, selected);
+    if (selected !== state.captureCandidate) { state.captureCandidate = selected; state.captureEntryTime = 0; }
+    if (selected) {
+      state.captureEntryTime += delta;
+      if (state.captureEntryTime + 1e-9 >= settings.captureDebounce) beginCapture(player, state, selected);
+    }
   };
   const resolveBodyContact = (
     player: Player,
@@ -178,7 +235,7 @@ export function createPlayerLocomotion(
     bodyVelocity.copy(state.bodyVelocities.get(id)!);
     relative.copy(player.velocity).sub(bodyVelocity);
     player.velocity.addScaledVector(hit.normal, -Math.min(0, relative.dot(hit.normal)));
-    if (state.excludedPlanetId !== id || state.recaptureCooldown <= 0) {
+    if (!state.captureImmune) {
       if (player.movementState !== 'PLANET_CAPTURE' || state.captureId !== id) beginCapture(player, state, id);
     }
   };
@@ -213,7 +270,7 @@ export function createPlayerLocomotion(
     normal.copy(player.position).sub(center);
     const distance = normal.length();
     if (distance < 1e-8) normal.copy(player.localUp); else normal.divideScalar(distance);
-    if (source && distance > radius + source.captureDistance + settings.captureEscapeMargin) {
+    if (source && distance > radius + source.authoredCaptureDistance + settings.captureEscapeMargin) {
       releaseSupport(player, state);
       return;
     }
@@ -248,8 +305,7 @@ export function createPlayerLocomotion(
     player.detachRequested = false;
     player.position.copy(center).addScaledVector(normal, anchor.radius + settings.landingClearance + 0.002);
     player.velocity.copy(state.tangentVelocity).add(bodyVelocity).addScaledVector(normal, settings.detachmentImpulse);
-    state.excludedPlanetId = anchor.kind === 'body' ? anchor.id : undefined;
-    state.recaptureCooldown = settings.recaptureCooldown;
+    startEscape(state, anchor.kind === 'body' ? anchor.id : undefined);
     state.fieldCooldown = settings.fieldCooldown;
     state.armed = false;
     state.elapsed = 0;
@@ -309,7 +365,8 @@ export function createPlayerLocomotion(
       const hit = sweepCapsule(player.position, movement, settings.collisionRadius, settings.height, source, bodyStart, bodyDelta, player.localUp);
       if (!hit) continue;
       resolveBodyContact(player, state, source.id, hit, frameProgress);
-      beginCapture(player, state, source.id);
+      // A solid collision can break attachment, but must not silently transfer gravity.
+      releaseSupport(player, state);
       return;
     }
     player.position.copy(target);
@@ -351,7 +408,21 @@ export function createPlayerLocomotion(
     debug.fieldContact = findActiveRegion(player.position, settings.collisionRadius, settings.height, regions, settings.triggerThreshold) ?? null;
     debug.cooldown = state.recaptureCooldown;
     debug.fieldCooldown = state.fieldCooldown;
-    debug.excludedPlanet = state.recaptureCooldown > 0 ? state.excludedPlanetId ?? null : null;
+    debug.excludedPlanet = state.captureImmune ? state.excludedPlanetId ?? null : null;
+    debug.captureImmune = state.captureImmune;
+    debug.escapeDistance = state.escapeDistance;
+    debug.escapeRequiredDistance = settings.minimumEscapeDistance;
+    debug.escapeZones.length = 0;
+    debug.escapeZoneRadii.clear();
+    state.escapeZones.forEach((radius, id) => {
+      debug.escapeZones.push(id);
+      debug.escapeZoneRadii.set(id, radius);
+    });
+    debug.captureCandidate = state.captureCandidate ?? null;
+    debug.nearbyCaptureZones.length = 0;
+    for (const source of sources) {
+      if (capsuleDistance(player, source.position) <= source.radius + source.captureDistance + settings.captureEscapeMargin) debug.nearbyCaptureZones.push(source.id);
+    }
     if (player.support) debug.gravityDirection.copy(player.support.normal).negate();
     else if (!state.captureId) {
       debug.gravityDirection.set(0, 0, 0);
@@ -392,7 +463,8 @@ export function createPlayerLocomotion(
       for (let i = 0; i < substeps; i++) {
         state.fieldCooldown = Math.max(0, state.fieldCooldown - stepDelta);
         state.recaptureCooldown = Math.max(0, state.recaptureCooldown - stepDelta);
-        if (!player.grounded) selectCaptureSource(player, state, i / substeps);
+        updateEscape(player, state, i / substeps);
+        if (!player.grounded) selectCaptureSource(player, state, i / substeps, stepDelta);
         switch (player.movementState) {
           case 'WALKING_GROUND': stepGroundWalk(player, state, stepDelta); break;
           case 'WALKING_PLANET': stepPlanetWalk(player, state, stepDelta, (i + 1) / substeps, 1 / substeps); break;
@@ -402,6 +474,7 @@ export function createPlayerLocomotion(
         if (player.movementState !== 'WALKING_PLANET') player.detachRequested = false;
       }
       sources.forEach((body) => state.previousBodies.get(body.id)!.copy(body.position));
+      updateEscape(player, state, 1);
       updateDebug(player, state);
     },
   };

@@ -38,6 +38,7 @@ export function ParticleTrails({ particles, uniforms, visibleCount, kind }: {
         transparent
         depthWrite={false}
         side={DoubleSide}
+        forceSinglePass
         blending={AdditiveBlending}
       />
     </mesh>

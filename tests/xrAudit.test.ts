@@ -32,22 +32,26 @@ test('XR governor responds to native deadlines, with sustained pressure, cooldow
   }
 });
 
-test('Quest and Low preserve every stream budget; fallback reduces trail geometry instead of field density', () => {
+test('Quest adds stream density within the previous trail budget; Low retains all original particles', () => {
   let count = 0, questVertices = 0, lowVertices = 0;
   for (const [kind, configs] of [['streams', FIELD_STREAMS], ['dust', DUST_VOLUMES]] as const) {
     for (const config of configs) {
       const amount = particleCount(config, kind, 'quest');
-      assert.equal(amount, config.referenceCount);
-      assert.equal(particleCount(config, kind, 'low'), amount);
+      const lowAmount = particleCount(config, kind, 'low');
+      assert.ok(amount >= config.referenceCount! && amount <= config.count);
+      assert.equal(lowAmount, config.referenceCount);
+      if (kind === 'dust') assert.equal(amount, lowAmount);
+      else assert.ok(amount > lowAmount);
       count += amount;
       const q = PARTICLE_TRAILS.quality.quest, l = PARTICLE_TRAILS.quality.low;
       questVertices += Math.ceil(amount / q.stride) * (q.samples - 1) * 6;
-      lowVertices += Math.ceil(amount / l.stride) * (l.samples - 1) * 6;
+      lowVertices += Math.ceil(lowAmount / l.stride) * (l.samples - 1) * 6;
     }
   }
-  assert.equal(count, 12100);
-  assert.equal(questVertices, 18198);
-  assert.ok(lowVertices < questVertices * 0.18);
+  assert.equal(count, 19593);
+  assert.equal(questVertices, 16092);
+  assert.ok(questVertices < 18198, 'more points do not increase the prior submitted ribbon budget');
+  assert.equal(lowVertices, 3048);
   const particles = createStreamParticles(FIELD_STREAMS[0]);
   const geometry = createParticleTrailGeometry(particles, PARTICLE_TRAILS.quality.low.stride, PARTICLE_TRAILS.quality.low.samples);
   assert.equal(geometry.getAttribute('position').count, 6);

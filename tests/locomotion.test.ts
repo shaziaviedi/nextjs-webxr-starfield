@@ -83,7 +83,7 @@ test('capture starts before contact, attracts without teleporting and aligns gra
   const p = actor(new Vector3(3, 5, 0)); p.movementState = 'FLOATING';
   p.lookOrientation.setFromAxisAngle(new Vector3(1, 0, 0), 0.3);
   const look = p.lookOrientation.clone(), sim = createPlayerLocomotion(settings, [body], []);
-  const start = p.position.clone(); sim.step(p, 1 / 60);
+  const start = p.position.clone(); until(sim, p, 'PLANET_CAPTURE');
   assert.equal(p.movementState, 'PLANET_CAPTURE');
   assert.ok(p.position.distanceTo(start) < 0.02); assert.ok(p.velocity.x < 0);
   assert.ok(p.localUp.x > 0 && p.localUp.x < 0.3, 'UP changes gradually');
@@ -98,7 +98,7 @@ test('capture overrides an active launch, with per-body configurable gravity', (
   const p = actor(new Vector3(0, 0, -2));
   const sources = createGravitySources([body], settings, { planet: { captureDistance: 4, attractionStrength: 10 } });
   const sim = createPlayerLocomotion(settings, sources, [region]);
-  until(sim, p, 'LAUNCHING'); sim.step(p, 1 / 60);
+  until(sim, p, 'LAUNCHING'); until(sim, p, 'PLANET_CAPTURE');
   assert.equal(p.movementState, 'PLANET_CAPTURE');
   until(sim, p, 'WALKING_PLANET');
   assert.throws(() => createGravitySources([body], settings, { planet: { radius: NaN } }), /Invalid gravity/);
@@ -111,13 +111,14 @@ test('held steering cannot prevent a small planet from completing capture', () =
   assert.ok(Math.abs(p.position.distanceTo(body.position) - 0.16) < 0.003);
 });
 
-test('attached walking still detects another solid body moving into the capsule', () => {
+test('a solid body moving into an attached capsule breaks contact without transferring gravity', () => {
   const { body, p } = land();
   const second = { id: 'intruder', radius: 0.25, position: new Vector3(3, 7, 0) };
   const sim = createPlayerLocomotion(settings, [body, second], []); sim.resume(p);
   second.position.x = 0; sim.step(p, 0.1);
-  assert.equal(p.movementState, 'PLANET_CAPTURE');
-  assert.equal(p.debug.activePlanet, second.id);
+  assert.equal(p.movementState, 'FLOATING');
+  assert.equal(p.debug.activePlanet, null);
+  assert.equal(p.debug.captureImmune, true);
   assert.ok(p.position.toArray().every(Number.isFinite));
 });
 
@@ -151,7 +152,7 @@ test('moving planet attachment has no relative sliding and detachment inherits t
   assert.equal(p.support, null); assert.ok(p.debug.cooldown > 1.3);
 });
 
-test('detachment keeps tangent velocity, cooldown blocks same planet but not other planets', () => {
+test('detachment keeps tangent velocity and blocks all planets until the cluster is cleared', () => {
   const { body, p, sim } = land();
   p.desiredVelocity.set(2, 0, 0); advance(sim, p, 0.25);
   const tangent = p.velocity.clone().projectOnPlane(p.support!.normal);
@@ -162,16 +163,23 @@ test('detachment keeps tangent velocity, cooldown blocks same planet but not oth
   // Put the test actor back inside the capture region during cooldown, not through the body.
   p.position.copy(body.position).addScaledVector(normal, 2); p.velocity.set(0, 0, 0);
   advance(sim, p, 0.5); assert.equal(p.movementState, 'FLOATING');
-  advance(sim, p, 1); assert.notEqual(p.movementState, 'FLOATING');
+  advance(sim, p, 3); assert.equal(p.movementState, 'FLOATING');
+  assert.equal(p.debug.captureImmune, true, 'cooldown alone cannot re-arm capture inside a zone');
 
   const second = { id: 'second', radius: 0.5, position: new Vector3(2.5, 5, 0) };
   const another = createPlayerLocomotion(settings, [body, second], []);
-  const q = actor(body.position.clone().add(new Vector3(0, 3, 0))); q.movementState = 'FLOATING';
+  const q = actor(body.position.clone().add(new Vector3(0, 1.05, 0))); q.movementState = 'FLOATING';
   until(another, q, 'WALKING_PLANET');
   const left = q.support!.id; q.detachRequested = true; another.step(q, 1 / 60);
   q.position.copy(left === body.id ? second.position : body.position).add(new Vector3(0, 1.6, 0)); q.velocity.set(0, 0, 0);
-  another.step(q, 1 / 60); assert.equal(q.movementState, 'PLANET_CAPTURE');
-  assert.notEqual(q.debug.activePlanet, left);
+  advance(another, q, 3); assert.equal(q.movementState, 'FLOATING');
+  assert.equal(q.debug.activePlanet, null);
+  q.position.set(20, 20, 20); another.step(q, 1 / 60);
+  assert.equal(q.debug.captureImmune, false);
+  const destination = left === body.id ? second : body;
+  q.position.copy(destination.position).add(new Vector3(0, destination.radius + 0.05, 0));
+  until(another, q, 'WALKING_PLANET');
+  assert.equal(q.support!.id, destination.id);
 });
 
 test('cooldown does not disable swept collision protection', () => {
@@ -222,7 +230,9 @@ test('pause/resume and repeated transitions preserve anchors without stale body 
   assert.ok(p.position.clone().sub(body.position).distanceTo(normal.multiplyScalar(1.08)) < 0.003);
   for (let cycle = 0; cycle < 4; cycle++) {
     p.detachRequested = true; sim.step(p, 1 / 60); advance(sim, p, 1.5);
-    p.position.copy(body.position).add(new Vector3(0, 3, 0)); p.velocity.set(0, 0, 0);
+    p.position.copy(body.position).add(new Vector3(0, 12, 0)); p.velocity.set(0, 0, 0);
+    sim.step(p, 1 / 60);
+    p.position.copy(body.position).add(new Vector3(0, 3, 0));
     until(sim, p, 'WALKING_PLANET');
   }
   assert.ok(p.lookOrientation.equals(look));

@@ -31,6 +31,7 @@ export function MovementFeedback() {
       if (document.hidden) {
         feedback.setEnabled(false);
         audio.setActive(false);
+        audio.setSoundscapeActive(false);
       }
     };
     document.addEventListener('visibilitychange', onVisibility);
@@ -64,6 +65,7 @@ export function MovementFeedback() {
 
   // Arm before physics, then sample its final proximity and pose before rendering.
   useFrame(() => {
+    runtime.current?.audio.setSoundscapeActive(started && visible.current);
     const enabled = started && visible.current && (mode === 'firstPerson' || Boolean(session)) && player.active && !player.input.suspended;
     runtime.current?.feedback.setEnabled(enabled);
     runtime.current?.audio.setActive(enabled);

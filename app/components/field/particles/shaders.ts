@@ -9,6 +9,9 @@ const vertexHeader = /* glsl */ `
   uniform float uFadeStart;
   uniform float uFadeEnd;
   uniform float uMaxPointSize;
+  uniform float uParticleSizeMultiplier;
+  uniform float uMinimumPointSize;
+  uniform float uMinimumVisibility;
   uniform vec3 uLaunchOrigin;
   uniform float uLaunchPulse;
   uniform vec3 uCaptureOrigin;
@@ -48,11 +51,12 @@ const vertexHeader = /* glsl */ `
       vec3 away = worldPosition - source.xyz;
       float radius = max(source.w, 0.0001);
       float distanceSquared = dot(away, away);
-      if (distanceSquared >= radius * radius * max(1.0, uGlowPropagation) * max(1.0, uGlowPropagation)) continue;
+      float reach = radius * sourceReach(response);
+      if (distanceSquared >= reach * reach) continue;
       float distanceToSource = sqrt(distanceSquared);
-      activation += sourceGlow(response.y, distanceToSource, radius, response.z);
+      activation += sourceGlow(response, distanceToSource, radius);
       if (distanceSquared >= radius * radius || strength <= 0.0) continue;
-      float falloff = 1.0 - smoothstep(0.0, radius, distanceToSource);
+      float falloff = sourceFalloff(response, distanceToSource, radius);
       // A regularized direction stays finite and continuous at the exact centre.
       vec3 direction = away / sqrt(distanceSquared + 0.0001);
       displacement += direction * strength * falloff;
@@ -72,11 +76,11 @@ const vertexFinish = /* glsl */ `
   gl_Position = projectionMatrix * viewPosition;
 
   float distanceToCamera = max(-viewPosition.z, 0.1);
-  float pixelSize = aSize * uScale / distanceToCamera;
+  float pixelSize = aSize * uParticleSizeMultiplier * uScale / distanceToCamera;
 
   // under 1px they flicker, so clamp to 1px and dim instead
-  float subPixelDim = clamp(pixelSize, 0.0, 1.0);
-  float pointSize = clamp(pixelSize, 1.0, uMaxPointSize);
+  float subPixelDim = clamp(pixelSize / uMinimumPointSize, uMinimumVisibility, 1.0);
+  float pointSize = clamp(pixelSize, uMinimumPointSize, uMaxPointSize);
   float haloScale = mix(1.0, uHaloSize, clamp(uBloomStrength * (0.25 + reaction), 0.0, 1.0));
   gl_PointSize = min(pointSize * haloScale, uMaxPointSize);
   vHaloScale = gl_PointSize / pointSize;
