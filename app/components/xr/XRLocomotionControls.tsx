@@ -6,6 +6,8 @@ import { createXRLocomotion } from '../../simulation/xr/xrLocomotion';
 import type { ControllerSample } from '../../simulation/xr/xrLocomotion';
 import { usePlayers } from '../player/PlayerProvider';
 import { useExperience } from '../experience/ExperienceProvider';
+import { useFieldColliders } from '../field/FieldMotionProvider';
+import { XROrientationDebug } from './XROrientationDebug';
 
 export function XRLocomotionControls() {
   const { localPlayer } = usePlayers();
@@ -14,7 +16,10 @@ export function XRLocomotionControls() {
   const session = useXR((state) => state.session);
   const reference = useXR((state) => state.originReferenceSpace);
   const emulator = useXR((state) => state.emulator);
-  const adapter = useMemo(() => createXRLocomotion(localPlayer, undefined, process.env.NODE_ENV === 'development' && Boolean(emulator)), [localPlayer, emulator]);
+  const colliders = useFieldColliders();
+  const debug = process.env.NODE_ENV === 'development' && typeof window !== 'undefined'
+    && new URLSearchParams(window.location.search).get('xrOrientationDebug') === '1';
+  const adapter = useMemo(() => createXRLocomotion(localPlayer, undefined, process.env.NODE_ENV === 'development' && Boolean(emulator), colliders, debug), [localPlayer, emulator, colliders, debug]);
   const root = useRef<Group>(null);
   useLayoutEffect(() => {
     if (!session) return;
@@ -61,5 +66,5 @@ export function XRLocomotionControls() {
   useFrame(() => {
     if (store.getState().session && root.current) adapter.afterStep(root.current);
   }, -0.45);
-  return <XROrigin ref={root} />;
+  return <><XROrigin ref={root} />{debug && session && <XROrientationDebug adapter={adapter} />}</>;
 }

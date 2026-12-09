@@ -28,7 +28,7 @@ export function FieldMotionProvider({ nodes, children }: FieldMotionProviderProp
     const radii = new Map(createBodyColliders(FIELD_BODIES, base).map((body) => [body.id, body.radius]));
     return createResponsiveMotionModel(base, nodes, interactionStore, BODY_INTERACTION, radii);
   }, [nodes]);
-  const { localPlayer, mode } = usePlayers();
+  const { localPlayer, mode, registry } = usePlayers();
   const session = useXR((state) => state.session);
   const contextual = useMemo(() => createContextualPlanetScale(
     createGravitySources(createBodyColliders(FIELD_BODIES, model), PLAYER_SETTINGS, PLANET_GRAVITY),
@@ -57,8 +57,13 @@ export function FieldMotionProvider({ nodes, children }: FieldMotionProviderProp
   }, -2);
 
   useFrame((_, delta) => {
-    contextual.step(localPlayer, delta, mode === 'firstPerson' && !session);
-    bodies.current.forEach((object, id) => object.scale.setScalar(contextual.getScale(id)));
+    // Shared worlds must replace local decisions with authoritative scale snapshots.
+    contextual.step(localPlayer, delta, (mode === 'firstPerson' || Boolean(session)) && registry.size === 1);
+    bodies.current.forEach((object, id) => {
+      object.scale.setScalar(contextual.getScale(id));
+      const position = contextual.getPosition(id);
+      if (position) object.position.copy(position);
+    });
   }, -1);
 
   const value = useMemo(() => ({ model, registerBody, colliders: contextual.colliders }), [model, registerBody, contextual]);

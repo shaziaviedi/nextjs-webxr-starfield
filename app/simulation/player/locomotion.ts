@@ -58,6 +58,7 @@ type LocomotionRuntime = {
   escapeDistance: number;
   previousBodies: Map<string, Vector3>;
   bodyVelocities: Map<string, Vector3>;
+  previousDeformations: Map<string, { translation: Vector3; growth: number }>;
   tangentVelocity: Vector3;
 };
 
@@ -95,6 +96,9 @@ export function createPlayerLocomotion(
         armed: true, entryTime: 0, elapsed: 0, fieldCooldown: 0, recaptureCooldown: 0,
         captureEntryTime: 0, captureImmune: false, escapeZones: new Map(), escapeDistance: Infinity,
         previousBodies: new Map(bodies.map((body) => [body.id, body.position.clone()])),
+        previousDeformations: new Map(bodies.map((body) => [body.id, {
+          translation: body.deformation?.translation.clone() ?? new Vector3(), growth: body.deformation?.growth ?? 0,
+        }])),
         bodyVelocities: new Map(bodies.map((body) => [body.id, new Vector3()])), tangentVelocity: new Vector3()
       };
       runtimes.set(player, state);
@@ -446,6 +450,10 @@ export function createPlayerLocomotion(
       sources.forEach((body) => {
         state.previousBodies.get(body.id)!.copy(body.position);
         state.bodyVelocities.get(body.id)!.set(0, 0, 0);
+        const previous = state.previousDeformations.get(body.id)!;
+        if (body.deformation) previous.translation.copy(body.deformation.translation);
+        else previous.translation.set(0, 0, 0);
+        previous.growth = body.deformation?.growth ?? 0;
       });
       state.tangentVelocity.set(0, 0, 0);
       player.detachRequested = false;
@@ -455,6 +463,18 @@ export function createPlayerLocomotion(
       if (!player.active || player.input.suspended || !Number.isFinite(delta) || delta <= 0) return;
       const state = getRuntime(player);
       const frameDelta = Math.min(delta, MAX_FRAME_DELTA);
+      // Rebase deformation separately from physical orbital velocity and departure clearance.
+      sources.forEach((body) => {
+        if (!body.deformation) return;
+        const previous = state.previousDeformations.get(body.id)!;
+        relative.copy(body.deformation.translation).sub(previous.translation);
+        state.previousBodies.get(body.id)!.add(relative);
+        const escapeRadius = state.escapeZones.get(body.id);
+        if (escapeRadius !== undefined) state.escapeZones.set(body.id, Math.max(body.radius + body.authoredCaptureDistance,
+          escapeRadius + body.deformation.growth - previous.growth));
+        previous.translation.copy(body.deformation.translation);
+        previous.growth = body.deformation.growth;
+      });
       sources.forEach((body) => state.bodyVelocities.get(body.id)!.copy(body.position).sub(state.previousBodies.get(body.id)!).divideScalar(frameDelta));
       const substeps = Math.ceil(frameDelta * SUBSTEPS_PER_SECOND);
       physicalStep.copy(player.input.physicalDisplacement).divideScalar(substeps);

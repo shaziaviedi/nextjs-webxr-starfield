@@ -39,6 +39,7 @@ function XRMenu() {
   return <>
     {!instructionsOpen && <group ref={access} onPointerDown={(event) => event.stopPropagation()} onPointerUp={(event) => event.stopPropagation()}>
       <MenuButton label="Instructions" onSelect={() => setInstructionsOpen(true)} />
+      <MenuButton y={-0.2} label="Exit VR" onSelect={exitVR} />
     </group>}
     <group ref={group} onPointerDown={(event) => event.stopPropagation()} onPointerUp={(event) => event.stopPropagation()}>
       {instructionsOpen && <>

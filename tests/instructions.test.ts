@@ -54,8 +54,30 @@ test('instruction access stays in the upper right at comfortable depth through o
 });
 
 test('instructions retain desktop and VR control mappings separately from movement dialogue', () => {
-  assert.match(INSTRUCTIONS.vr.availability, /Upright view/);
+  assert.match(INSTRUCTIONS.vr.availability, /Planetary gravity turns your view/);
   assert.ok(INSTRUCTIONS.firstPerson.controls.some(([control]) => control === 'Space on a planet'));
   assert.ok(INSTRUCTIONS.vr.controls.some(([control]) => control === 'Hand ray'));
   assert.ok(INSTRUCTIONS.vr.controls.some(([control, action]) => control === 'A on a planet' && action.includes('detach')));
+});
+
+test('world-space instructions and dialogue use the planetary rig UP, including the underside', () => {
+  const rig = new Group();
+  rig.position.set(3, 5, -2);
+  rig.quaternion.setFromAxisAngle(new Vector3(0, 0, 1), Math.PI);
+  const viewer = new PerspectiveCamera();
+  viewer.position.set(0.2, 1.65, -0.1);
+  viewer.rotation.set(0.3, 0.4, 0.2, 'YXZ');
+  rig.add(viewer);
+  rig.updateMatrixWorld(true);
+  const panel = new Group();
+  placeWorldPanel(panel, viewer, 2, -0.4);
+  const frameUp = new Vector3(0, 1, 0).applyQuaternion(rig.quaternion);
+  assert.ok(new Vector3(0, 1, 0).applyQuaternion(panel.quaternion).distanceTo(frameUp) < 1e-8);
+  const offset = panel.position.clone().sub(viewer.getWorldPosition(new Vector3()));
+  assert.ok(Math.abs(offset.dot(frameUp) + 0.4) < 1e-8);
+  assert.ok(Math.abs(offset.clone().projectOnPlane(frameUp).length() - 2) < 1e-8);
+  const anchored = panel.position.clone();
+  viewer.position.x += 1; viewer.rotation.y += 0.5;
+  rig.updateMatrixWorld(true);
+  assert.ok(panel.position.equals(anchored));
 });

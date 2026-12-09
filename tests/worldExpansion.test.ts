@@ -84,7 +84,7 @@ for (const contextual of [false, true]) test(`each new body supports moving capt
     const start = body.position.clone();
     let angle = 0, lowest = 1, highest = -1;
     const lastNormal = player.support!.normal.clone(), axis = new Vector3(1, 0, 0);
-    for (let i = 0; i < 2400 && angle < Math.PI * 2 + 0.1; i++) {
+    for (let i = 0; i < 18000 && angle < Math.PI * 2 + 0.1; i++) {
       player.desiredVelocity.crossVectors(axis, player.support!.normal).normalize().multiplyScalar(settings.planetSpeed);
       step();
       assert.equal(player.support?.id, id);
@@ -96,6 +96,7 @@ for (const contextual of [false, true]) test(`each new body supports moving capt
       assert.ok(Math.abs(player.position.distanceTo(body.position) - body.radius - settings.landingClearance) < 1e-6);
     }
     assert.ok(angle > Math.PI * 2 && lowest < -0.95 && highest > 0.95, `${id} covers poles, sides and underside`);
+    if (contextual) assert.ok(body.radius >= scale.getWalkingRadius(id) - 0.01, `${id} reaches the full walking scale`);
     assert.ok(body.position.distanceTo(start) > 0.001, 'attachment followed actual autonomous motion');
     if (contextual) assert.ok(body.radius > canonical.find((body) => body.id === id)!.radius);
     const outward = player.support!.normal.clone();

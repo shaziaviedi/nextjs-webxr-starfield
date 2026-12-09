@@ -1,9 +1,11 @@
 export const CONTEXTUAL_SCALE = {
-  maximumScale: 128,
-  surfaceRadius: 6,
+  minimumRadiusInPlayerHeights: 50,
+  scaleFactor: 24,
   startDistance: 4,
   transitionSpeed: 1.4,
-  recoveryDistance: 5,
-  maximumSurfaceSpeed: 0.8,
+  recoveryDistance: 4,
+  maximumSurfaceSpeed: 12,
+  maximumRecoverySpeed: 4,
+  maximumViewerSpeed: 3,
   minimumSeparation: 0.08,
 };

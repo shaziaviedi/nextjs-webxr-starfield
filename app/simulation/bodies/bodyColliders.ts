@@ -5,6 +5,7 @@ export type BodyCollider = {
   id: string;
   position: Vector3;
   radius: number;
+  deformation?: { translation: Vector3; growth: number };
 };
 
 // Geometric shells use their circumscribed sphere for stable spherical walking.

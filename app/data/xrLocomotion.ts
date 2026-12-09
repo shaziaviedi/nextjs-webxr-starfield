@@ -13,6 +13,7 @@ export const XR_LOCOMOTION = {
   snapRelease: 0.3,
   maximumPhysicalStep: 0.35,
   maximumFrameGap: 0.2,
-  // Upright keeps the visual horizon level; surface mode opts into gravity-aligned roll.
-  comfortMode: 'upright' as 'upright' | 'surface',
+  captureRotationDuration: 0.75,
+  releaseRotationDuration: 1.1,
+  rotationEasing: 'smoothstep' as 'linear' | 'smoothstep',
 };

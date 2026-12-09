@@ -43,9 +43,9 @@ test('overview/distant bodies keep canonical size; capture expands smoothly with
     assert.ok(player.position.toArray().every(Number.isFinite));
   }
   assert.equal(player.movementState, 'WALKING_PLANET');
-  assert.ok(previous > 5.9);
+  assert.ok(previous > settings.height * config.minimumRadiusInPlayerHeights - 0.1);
   assert.equal(player.support?.radius, previous);
-  assert.ok(Math.abs(player.position.distanceTo(body.position) - previous - settings.landingClearance) < 1e-6);
+  assert.ok(Math.abs(player.position.distanceTo(scale.colliders[0].position) - previous - settings.landingClearance) < 1e-6);
   assert.equal(canonical[0].radius, 1);
   assert.equal(body.radius, 1);
   step(1);
@@ -58,7 +58,7 @@ test('walking covers a full expanded sphere and follows a translating planet wit
   let angle = 0;
   const tangent = new Vector3(1, 0, 0);
   let lastNormal = startNormal.clone();
-  for (let i = 0; i < 1300; i++) {
+  for (let i = 0; i < 16000; i++) {
     body.position.x += 0.003;
     player.desiredVelocity.copy(tangent).projectOnPlane(player.localUp).normalize().multiplyScalar(settings.planetSpeed);
     scale.step(player, 1 / 60, true);
@@ -69,7 +69,7 @@ test('walking covers a full expanded sphere and follows a translating planet wit
     tangent.copy(player.velocity).add(new Vector3(-0.18, 0, 0)).projectOnPlane(normal).normalize();
     lastNormal = normal.clone();
     assert.ok(player.localUp.dot(normal) > 0.999);
-    assert.ok(Math.abs(player.position.distanceTo(body.position) - scale.colliders[0].radius - settings.landingClearance) < 1e-6);
+    assert.ok(Math.abs(player.position.distanceTo(scale.colliders[0].position) - scale.colliders[0].radius - settings.landingClearance) < 1e-6);
   }
   assert.ok(angle > Math.PI * 2, 'expanded surface remains fully traversable');
 });
@@ -90,7 +90,7 @@ test('detachment restores canonical scale by distance without dragging or accele
   assert.equal(scale.getScale(body.id), 1);
 });
 
-test('nearby solids limit enlargement and a second planet has its own contextual radius', () => {
+test('nearby planets spread apart without limiting the walking radius, then another body can expand', () => {
   const bodies = [
     { id: 'a', radius: 1, position: new Vector3(0, 10, 0) },
     { id: 'b', radius: 1, position: new Vector3(5, 10, 0) },
@@ -101,12 +101,13 @@ test('nearby solids limit enlargement and a second planet has its own contextual
   const advance = () => { for (let i = 0; i < 1200; i++) { scale.step(player, 1 / 60, true); sim.step(player, 1 / 60); } };
   advance();
   assert.equal(player.support?.id, 'a');
-  assert.ok(scale.colliders[0].radius <= 5 - 1 - settings.height - config.minimumSeparation + 1e-6);
+  assert.ok(scale.colliders[0].radius > 89.9);
+  assert.ok(scale.colliders[0].position.distanceTo(scale.colliders[1].position) - scale.colliders[0].radius - scale.colliders[1].radius >= 3 - 1e-8);
   assert.equal(scale.getScale('b'), 1);
   const relocate = (actor: Player) => {
     actor.support = null;
     actor.movementState = 'FLOATING';
-    actor.position.copy(bodies[1].position).add(new Vector3(0, 1.2, 0));
+    actor.position.copy(scale.colliders[1].position).add(new Vector3(0, 1.2, 0));
     actor.velocity.set(0, 0, 0);
   };
   relocate(player);
@@ -127,7 +128,7 @@ test('overview recovery is smooth and keeps the inactive player anchored for res
   for (let i = 0; i < 1800; i++) scale.step(player, 1 / 60, false);
   assert.equal(scale.getScale(body.id), 1);
   assert.equal(player.support?.radius, 1);
-  assert.ok(Math.abs(player.position.distanceTo(body.position) - 1 - settings.landingClearance) < 1e-6);
+  assert.ok(Math.abs(player.position.distanceTo(scale.colliders[0].position) - 1 - settings.landingClearance) < 1e-6);
 });
 
 test('underside capture and changing surface radius remain stable at 30, 60 and 120 Hz', () => {
@@ -142,11 +143,11 @@ test('underside capture and changing surface radius remain stable at 30, 60 and 
       if (player.grounded) {
         landed = true;
         assert.ok(player.localUp.y < -0.999);
-        assert.ok(Math.abs(player.position.distanceTo(body.position) - scale.colliders[0].radius - settings.landingClearance) < settings.landingTolerance);
+        assert.ok(Math.abs(player.position.distanceTo(scale.colliders[0].position) - scale.colliders[0].radius - settings.landingClearance) < settings.landingTolerance);
       }
     }
     assert.ok(landed);
-    assert.ok(Math.abs(player.position.distanceTo(body.position) - scale.colliders[0].radius - settings.landingClearance) < 1e-6);
+    assert.ok(Math.abs(player.position.distanceTo(scale.colliders[0].position) - scale.colliders[0].radius - settings.landingClearance) < 1e-6);
     assert.ok(player.velocity.length() < 1e-5);
     radii.push(scale.colliders[0].radius);
   }
@@ -155,7 +156,7 @@ test('underside capture and changing surface radius remain stable at 30, 60 and 
 
 test('invalid settings are rejected and paused/invalid frames do not change radii', () => {
   const { canonical, player, scale } = setup();
-  assert.throws(() => createContextualPlanetScale(canonical, { ...config, maximumScale: 0.5 }, settings), RangeError);
+  assert.throws(() => createContextualPlanetScale(canonical, { ...config, scaleFactor: 0.5 }, settings), RangeError);
   assert.throws(() => createContextualPlanetScale(canonical, { ...config, transitionSpeed: NaN }, settings), RangeError);
   for (const delta of [NaN, Infinity, -1, 0]) scale.step(player, delta, true);
   assert.equal(scale.getScale('planet'), 1);

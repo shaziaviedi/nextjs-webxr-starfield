@@ -45,6 +45,63 @@ Tube radii/selection are `PLAYER_SETTINGS.activeFieldRegions`. Tiny bodies have
 an angular walking-speed limit. `GravitySource` and `SurfaceAnchor` support reusable inputs;
 explicit future `kind: 'player'` contacts remain supported without automatic player collisions.
 
+## Dramatic planetary scale (2026-12-08)
+
+`app/data/contextualScale.ts` now sets a minimum walking radius of 50 player heights
+(90 m with the current 1.8 m player), plus a 24× factor for larger canonical bodies.
+This applies in first person and XR. The smallest 0.025 m body can reach 3,600× scale.
+The canonical definitions, relative sizes, geometry, materials and orbits stay unchanged.
+
+The outermost structural radius drives the entire body group, collision, capture and
+surface anchor. Rings, core halos and particle clouds remain decorative. Geometric shells
+retain conservative spherical collision bounds; recessed facets do not become convex mesh
+terrain. Growth pivots near the arrival point rather than lifting the camera by 90 m.
+Other planet centres gain radial padding from each growing body, preserving at least their
+canonical pairwise surface gaps. Particle formations and tracked XR poses are never scaled.
+Deformation is rebased separately from orbital velocity, so detach carries physical momentum.
+Growth is limited to 12 radius-metres/second, recovery to 4, and viewer displacement from
+deformation to 3 m/s; arrival-point growth is normally stationary. These limits are configurable.
+
+Departure recovery increases monotonically with distance from the effective surface.
+Recovery pauses if deformation would sweep a body through the visitor. The existing cooldown
+and capsule-clearance immunity still apply, rebased to the changing departure geometry.
+Overview also recovers smoothly; an attached inactive player stays ready for resumption.
+
+There is one layout authority for the whole scene. Future network adapters can send
+`getSnapshot()` frames to controllers created in `replica` mode through `applySnapshot()`.
+Frames include effective positions, radii, arrival normals and accumulated deformation,
+so replicas cannot choose independent scales or rely on matching local orbit clocks.
+They must use the same canonical definitions, wait for an initial frame, process ordered
+simulation ticks, and let the authority consider all players before shrinking occupied worlds.
+No network transport is implemented. The current provider disables local enlargement when
+multiple players are registered; multiplayer must wire authoritative frames before enabling it.
+
+Quest 3S physical comfort, stereo appearance and sustained device performance remain
+**NOT VERIFIED**. Test full growth, several minutes of walking, underside traversal, recovery,
+and repeated landings on the deployed HTTPS build before accepting headset compatibility.
+
+## Enforced planetary XR frame (2026-12-08)
+
+The former default world-upright XR origin could disagree with the gravity-aligned body.
+The origin now follows the live surface normal during capture and walking. The tracked camera
+inherits this rotation once; headset look and room-scale motion stay local to the rig. Eye
+position pivots about the player anchor, while IPD and tracked controller/hand poses stay unscaled.
+Surface walking follows the body's transported heading. Detachment preserves physical momentum
+and eases the rig back toward world UP. `app/data/xrLocomotion.ts` controls capture/release
+durations and easing. Right-controller A ascends in floating and detaches on a planet; B descends.
+Buttons are resolved through the installed input profile, with fresh-press protection on detach.
+
+In development, `?xrOrientationDebug=1` enables world-space state, active planet, surface/player/rig
+UP, target/origin/headset/actual-camera quaternions, eye clearance and A/B input diagnostics.
+Blue, pink and green arrows compare world, surface and rig UP. Production omits the panel.
+The collapsed instruction access also exposes Exit VR; the normal session exit remains available.
+
+Physical Quest 3S validation is **NOT VERIFIED**. On the HTTPS build, capture from the side and
+underside; verify smooth full-view rotation and outer-shell eye clearance; walk around a moving
+planet while looking around; compare controller/hand placement and repulsion; detach with A;
+release A, then test A ascent/B descent. Repeat on different shell types and scales, and after
+session exit/re-entry. Check emergency exit, instruction readability and rotation comfort.
+
 ## Validation
 
 - **PASS:** TypeScript, ESLint, production build (static route, 408 kB first load), and 51 tests.

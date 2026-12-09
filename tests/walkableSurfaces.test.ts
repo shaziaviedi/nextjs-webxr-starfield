@@ -66,7 +66,7 @@ for (const contextual of [false, true]) test(`outer surfaces support capture, po
     const axis = new Vector3(previous.z, 0, -previous.x);
     if (axis.lengthSq() < 1e-10) axis.set(1, 0, 0); else axis.normalize();
     let angle = 0, lowest = 1;
-    for (let i = 0; i < 3000 && angle < 2 * Math.PI + 0.1; i++) {
+    for (let i = 0; i < 18000 && angle < 2 * Math.PI + 0.1; i++) {
       player.desiredVelocity.crossVectors(axis, player.support!.normal).normalize().multiplyScalar(settings.planetSpeed);
       step();
       assert.equal(player.support?.id, id);

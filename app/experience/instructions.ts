@@ -34,6 +34,6 @@ export const INSTRUCTIONS = {
       ['Instructions', 'Select to dismiss or reopen this panel'],
       ['Exit VR', 'Select Exit VR or use the headset system menu'],
     ],
-    availability: 'Upright view: steep planetary surfaces can appear tilted or inverted.',
+    availability: 'Planetary gravity turns your view. Exit VR is always available in the upper right.',
   },
 } as const;
