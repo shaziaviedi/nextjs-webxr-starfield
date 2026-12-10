@@ -158,6 +158,8 @@ export type FieldStreamConfig = FieldParticleLook & {
   waveAmplitude: number;
   waveFrequency: number; // keep whole or the loop has a seam
   clumping: number;
+  pace?: import('../data/streamMotion').StreamPace;
+  trailStrideMultiplier?: number;
 };
 
 // passed as one object so useMemo doesnt rebuild every render

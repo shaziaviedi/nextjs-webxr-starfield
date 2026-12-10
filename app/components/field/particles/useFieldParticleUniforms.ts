@@ -7,6 +7,7 @@ import { useFieldQuality } from '../quality/FieldQualityProvider';
 import { interactionStore } from '../../../simulation/interactionStore';
 import { particleProjectionScale, particleVisibility } from '../../../simulation/particleVisibility';
 import { BIOLUMINESCENCE } from '../../../data/bioluminescence';
+import { particleDetailDefines } from '../../../data/particleDetail';
 import { QUEST_PARTICLES } from '../../../data/questParticles';
 
 const drawingBufferSize = new THREE.Vector2();
@@ -14,6 +15,7 @@ const drawingBufferSize = new THREE.Vector2();
 export function useFieldParticleUniforms(opacity: number, extraUniforms: Record<string, THREE.IUniform>) {
   const { quality, glow } = useFieldQuality();
 
+  const defines = useMemo(() => particleDetailDefines(quality), [quality]);
   const uniforms = useMemo(
     () => ({
       uTime: { value: 0 },
@@ -51,5 +53,5 @@ export function useFieldParticleUniforms(opacity: number, extraUniforms: Record<
     // Each XR eye may have a different projection even when the material is reused.
     if (material instanceof THREE.ShaderMaterial) material.uniformsNeedUpdate = true;
   }, [uniforms, quality]);
-  return { uniforms, onBeforeRender };
+  return { uniforms, defines, onBeforeRender };
 }

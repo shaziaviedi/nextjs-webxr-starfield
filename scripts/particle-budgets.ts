@@ -15,7 +15,8 @@ const budgets = (['low', 'quest', 'balanced', 'high'] as const).map((quality) =>
       fields.push({ id: config.id, visibleParticles: visible });
       particles += visible;
       fieldAttributeBytes += Object.values(data).reduce((sum, array) => sum + array.byteLength, 0);
-      const { stride, samples } = PARTICLE_TRAILS.quality[quality];
+      const { stride: baseStride, samples } = PARTICLE_TRAILS.quality[quality];
+      const stride = baseStride * ('trailStrideMultiplier' in config ? config.trailStrideMultiplier ?? 1 : 1);
       const geometry = createParticleTrailGeometry(data, stride, samples);
       trailVerticesPerEye += Math.ceil(visible / stride) * geometry.getAttribute('position').count;
       trailAttributeBytes += Object.values(geometry.attributes).reduce((sum, attribute) => sum + attribute.array.byteLength, 0);

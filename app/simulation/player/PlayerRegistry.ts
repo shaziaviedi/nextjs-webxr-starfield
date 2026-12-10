@@ -46,6 +46,11 @@ export class PlayerRegistry {
     return this.players.size;
   }
 
+  getContactSphere(id: string) {
+    const player = this.players.get(id);
+    return player?.active && player.avatar.contact.active ? player.avatar.contact : undefined;
+  }
+
   // copy into a reusable target when called every frame
   getWorldPosition(id: string, target = new Vector3()) {
     const player = this.players.get(id);

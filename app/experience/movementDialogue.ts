@@ -1,3 +1,4 @@
+import { PALETTE } from '../data/palette';
 import type { MovementState } from '../simulation/player/Player';
 
 export const MOVEMENT_DIALOGUE: Record<MovementState, string> = {
@@ -10,9 +11,9 @@ export const MOVEMENT_DIALOGUE: Record<MovementState, string> = {
 };
 
 export const DIALOGUE_TIMING = {
-  fadeIn: 450,
-  visibleDuration: 2400,
-  fadeOut: 650,
+  fadeIn: 320,
+  visibleDuration: 3400,
+  fadeOut: 700,
   minimumVisible: 900,
   repeatCooldown: 8000,
 };
@@ -26,8 +27,14 @@ export function dialogueOpacity(phase: 'visible' | 'leaving', elapsed: number) {
 export const XR_DIALOGUE = {
   distance: 2,
   verticalOffset: -0.4,
-  width: 1.55,
-  height: 0.22,
-  opacity: 0.8,
-  backingOpacity: 0.08,
+  width: 1.76,
+  height: 0.264,
+  opacity: 0.95,
+  backingOpacity: 0.22,
+  glowColor: PALETTE.paleViolet,
+  glowOpacity: 0.16,
+  textColor: '#eee9f7',
+  fontSize: 56,
+  canvasWidth: 1280,
+  canvasHeight: 192,
 };

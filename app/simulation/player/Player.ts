@@ -1,5 +1,6 @@
 import { Quaternion, Vector3 } from 'three';
 import type { InteractionSource } from '../../types/interaction';
+import { avatarTime, createPlayerAvatar } from './avatar';
 import { createLocomotionInput } from './locomotionInput';
 
 export type MovementState = 'WALKING_GROUND' | 'LAUNCHING' | 'FLOATING' | 'PLANET_CAPTURE' | 'WALKING_PLANET' | 'DETACHING';
@@ -27,6 +28,8 @@ export type PlayerOptions = {
 
 // world-space state, shared by desktop and future XR/network adapters
 export class Player {
+  readonly avatar = createPlayerAvatar();
+  poseUpdatedAt = avatarTime();
   readonly id: string;
   readonly ownership: PlayerOwnership;
   readonly position: Vector3;
@@ -107,6 +110,7 @@ export class Player {
   }
 
   setPose(position: Vector3, orientation?: Quaternion) {
+    this.poseUpdatedAt = avatarTime();
     this.position.copy(position);
     if (orientation) {
       this.orientation.copy(orientation).normalize();

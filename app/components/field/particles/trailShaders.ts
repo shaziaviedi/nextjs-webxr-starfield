@@ -1,9 +1,11 @@
 import { bioluminescenceGLSL } from './bioluminescence';
-import { dustMotion, streamMotion } from './shaders';
+import { PARTICLE_DETAIL } from '../../../data/particleDetail';
+import { dustMotion, streamMotion, particleInteractionGLSL } from './shaders';
 import { PARTICLE_TRAILS } from '../../../data/particleTrails';
 
 const header = /* glsl */ `
   ${bioluminescenceGLSL}
+  ${particleInteractionGLSL}
   uniform float uTime;
   uniform float uFadeStart;
   uniform float uFadeEnd;
@@ -55,7 +57,13 @@ const header = /* glsl */ `
 
 const finish = /* glsl */ `
   vec3 pastPoint(float age, out vec3 offset, out float time, out float glow) {
-    float row = mod(uTrailHead - age + uTrailHistorySize.y, uTrailHistorySize.y);
+    if (age < 0.5) {
+      time = uTime;
+      vec3 current = (modelMatrix * vec4(particlePosition(time), 1.0)).xyz;
+      offset = interactionOffset(current, glow);
+      return current + offset;
+    }
+    float row = mod(uTrailHead - age + 1.0 + uTrailHistorySize.y, uTrailHistorySize.y);
     vec4 metadata = historyTexel(0.0, row);
     time = metadata.x;
     vec3 p = (modelMatrix * vec4(particlePosition(time), 1.0)).xyz;
@@ -74,7 +82,7 @@ const finish = /* glsl */ `
     force = max(length(offset1), length(offset2));
     time = mix(time1, time2, t);
     glow = mix(glow1, glow2, t);
-    speed = length(offset1 - offset2) / max(abs(time1 - time2), 0.001);
+    speed = length(p2 - p1) / max(abs(time1 - time2), 0.001);
     tangent = p2 - p1;
     #ifdef TRAIL_LINEAR
       return mix(p1, p2, t);
@@ -99,40 +107,55 @@ const finish = /* glsl */ `
     float time; float force; float speed; float glow;
     vec3 point = curvePoint(aTrailSample.x, tangent, time, force, speed, glow);
     gl_Position = projectionMatrix * viewMatrix * vec4(point, 1.0);
-    if (force < uTrailMinimumRepulsion) return;
     vec3 headOffset; float headTime; float headGlow;
     vec3 head = pastPoint(0.0, headOffset, headTime, headGlow);
+    if (force < uTrailMinimumRepulsion) {
+      gl_Position = projectionMatrix * viewMatrix * vec4(head, 1.0);
+      return;
+    }
     point = head + (point - head) * uTrailLength;
     float extent = distance(point, head);
+    float activity = max(smoothstep(0.2, 4.0, speed), smoothstep(uTrailMinimumRepulsion * 2.0, uTrailMinimumRepulsion * 8.0, force));
+    float allowedLength = uTrailMaximumLength * mix(${PARTICLE_DETAIL.trailMinimumLengthFraction}, 1.0, activity);
+    point = head + (point - head) * min(1.0, allowedLength / max(extent, 0.0001));
     float age = max(0.0, uTime - time);
     float energy = smoothstep(uTrailMinimumRepulsion, uTrailMinimumRepulsion * 4.0, force);
-    energy *= min(1.7, 0.12 + speed * 0.55);
+    energy *= min(1.7, 0.3 + speed * ${PARTICLE_DETAIL.trailMotionGain});
     energy *= min(1.65, glowResponse(glow)) * uTrailGlowMultiplier;
     vec4 viewPoint = viewMatrix * vec4(point, 1.0);
     vec3 direction = mat3(viewMatrix) * tangent;
     float projectedLength = length(direction.xy);
     vec2 side = vec2(-direction.y, direction.x) / max(projectedLength, 0.00001);
     float fade = 1.0 - smoothstep(0.0, uTrailFadeDuration, age);
-    viewPoint.xy += side * aTrailSide * aSize * 0.28 * (0.25 + fade * 0.75);
+    float taper = mix(0.18, 1.0, fade * fade);
+    viewPoint.xy += side * aTrailSide * aSize * 0.28 * taper;
     gl_Position = projectionMatrix * viewPoint;
     float distanceFade = 1.0 - smoothstep(uFadeStart, uFadeEnd, -viewPoint.z);
-    float lengthFade = 1.0 - smoothstep(uTrailMaximumLength * 0.75, uTrailMaximumLength, extent);
+    float lengthFade = 1.0 - smoothstep(allowedLength * 0.75, allowedLength, extent);
     float nearFade = smoothstep(0.1, 0.3, -viewPoint.z);
     vAlpha = energy * fade * fade * distanceFade * lengthFade * nearFade * uTrailBrightness;
+    #ifdef STREAM_TRAIL
+      vAlpha *= streamVisibility(uTime);
+    #endif
     vAlpha *= smoothstep(0.00001, 0.0001, projectedLength);
   }
 `;
 
 // Dust's original position is an instanced attribute; ribbon vertices use their own position buffer.
 export const dustTrailVertexShader = `${header}\n${dustMotion.replace('vec3 p = position;', 'vec3 p = aOrigin;').replaceAll('position.', 'aOrigin.')}\n${finish}`;
-export const streamTrailVertexShader = `${header}\n${streamMotion}\n${finish}`;
+export const streamTrailVertexShader = `#define STREAM_TRAIL\n${header}\n${streamMotion}\n${finish}`;
 export const trailFragmentShader = /* glsl */ `
   uniform float uOpacity;
   varying vec3 vColor;
   varying float vAlpha;
   varying float vSide;
   void main() {
-    float glow = pow(max(0.0, 1.0 - abs(vSide)), 1.5);
+    float edge = max(0.0, 1.0 - abs(vSide));
+    float glow = edge * sqrt(edge);
+    #if PARTICLE_DETAIL > 0
+      float core = 1.0 - smoothstep(0.0, 0.22, abs(vSide));
+      glow = glow * 0.82 + core * ${PARTICLE_DETAIL.trailCoreStrength};
+    #endif
     float alpha = vAlpha * glow * uOpacity;
     if (alpha < 0.001) discard;
     gl_FragColor = vec4(vColor, alpha);

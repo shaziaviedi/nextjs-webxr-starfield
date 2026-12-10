@@ -1,6 +1,9 @@
 // big loop of flowing particles. each one just stores where it starts on the loop
 // + its offset from the centre line, the shader does the moving
 
+import { useFrame } from '@react-three/fiber';
+import { STREAM_MOTION, createStreamClock } from '../../../data/streamMotion';
+import { useFieldQuality } from '../quality/FieldQualityProvider';
 import { useMemo } from 'react';
 import * as THREE from 'three';
 import type { FieldStreamProps } from '../../../types/field';
@@ -11,6 +14,8 @@ import { useFieldParticleUniforms } from './useFieldParticleUniforms';
 
 export function FieldStream({ config, visibleCount = config.count }: FieldStreamProps) {
   const { center, radii, tilt, period, waveAmplitude, waveFrequency, clumping, opacity } = config;
+  const { motion } = useFieldQuality();
+  const clock = useMemo(createStreamClock, []);
   const particles = useMemo(() => createStreamParticles(config), [config]);
 
   const extraUniforms = useMemo(() => {
@@ -21,14 +26,29 @@ export function FieldStream({ config, visibleCount = config.count }: FieldStream
       uCenter: { value: new THREE.Vector3(...center) },
       uRadii: { value: new THREE.Vector2(...radii) },
       uRotation: { value: rotation },
-      uSpeed: { value: 1 / period },
+      uSpeed: { value: STREAM_MOTION.pace[config.pace ?? 'slow'] / period },
+      uMotionRate: { value: 1 },
+      uMotionOffset: { value: 0 },
+      uStreamStreaks: { value: 0 },
+      uSurge: { value: config.pace === 'surge' ? 1 : 0 },
+      uSurgePhase: { value: config.seed * 0.137 },
+      uSurgeVisibility: { value: 1 },
       uWaveAmp: { value: waveAmplitude },
       uWaveFreq: { value: Math.round(waveFrequency) },
       uClumping: { value: clumping },
     };
-  }, [center, radii, tilt, period, waveAmplitude, waveFrequency, clumping]);
+  }, [config.pace, config.seed, center, radii, tilt, period, waveAmplitude, waveFrequency, clumping]);
 
-  const { uniforms, onBeforeRender } = useFieldParticleUniforms(opacity, extraUniforms);
+  const { uniforms, defines, onBeforeRender } = useFieldParticleUniforms(opacity, extraUniforms);
+
+  useFrame(({ clock: sceneClock }) => {
+    const preset = STREAM_MOTION.presets[motion];
+    const phase = clock.sample(sceneClock.elapsedTime, preset.speed);
+    extraUniforms.uMotionRate.value = phase.rate;
+    extraUniforms.uMotionOffset.value = phase.offset;
+    extraUniforms.uStreamStreaks.value = preset.streaks * (config.pace === 'slow' || !config.pace ? 0 : config.pace === 'medium' ? 0.25 : 1);
+    extraUniforms.uSurgeVisibility.value = preset.surge;
+  });
 
   return (
     <>
@@ -42,6 +62,7 @@ export function FieldStream({ config, visibleCount = config.count }: FieldStream
           <bufferAttribute attach="attributes-aColor" args={[particles.colors, 3]} />
         </bufferGeometry>
         <shaderMaterial
+          defines={defines}
           vertexShader={streamVertexShader}
           fragmentShader={particleFragmentShader}
           uniforms={uniforms}
@@ -50,7 +71,7 @@ export function FieldStream({ config, visibleCount = config.count }: FieldStream
           blending={THREE.AdditiveBlending}
         />
       </points>
-      <ParticleTrails particles={particles} uniforms={uniforms} visibleCount={visibleCount} kind="stream" />
+      <ParticleTrails particles={particles} uniforms={uniforms} visibleCount={visibleCount} kind="stream" strideMultiplier={config.trailStrideMultiplier} />
     </>
   );
 }

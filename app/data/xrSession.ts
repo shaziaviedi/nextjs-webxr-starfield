@@ -3,6 +3,8 @@ export const XR_SESSION_OPTIONS = {
   enterGrantedSession: false,
   frameRate: false,
   handTracking: true,
+  controller: { model: false },
+  hand: { model: false },
   bodyTracking: false,
   anchors: false,
   meshDetection: false,

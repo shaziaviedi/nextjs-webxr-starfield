@@ -7,6 +7,7 @@ import { createStreamRegion } from '../../simulation/player/fieldRegions';
 import { createPlayerLocomotion } from '../../simulation/player/locomotion';
 import type { Player as PlayerModel } from '../../simulation/player/Player';
 import { useFieldColliders } from '../field/FieldMotionProvider';
+import { PlayerAvatarResources } from './PlayerAvatar';
 import { Player } from './Player';
 import { usePlayers } from './PlayerProvider';
 
@@ -24,7 +25,10 @@ export function PlayerManager() {
       { ...PLAYER_SETTINGS, landingClearance: Math.max(PLAYER_SETTINGS.landingClearance, CONTEXTUAL_SCALE.minimumSeparation) },
       colliders,
       regions,
-      (kind, id, target) => kind === 'player' ? registry.getWorldPosition(id, target) : undefined,
+      (kind, id, target) => {
+        const contact = kind === 'player' ? registry.getContactSphere(id) : undefined;
+        return contact ? target.copy(contact.position) : undefined;
+      },
     );
   }, [colliders, registry]);
   const spawned = useRef(false);
@@ -53,5 +57,5 @@ export function PlayerManager() {
     };
   }, [mode, session, localPlayer, locomotion]);
 
-  return <>{registry.getAll().map((player) => <Player key={player.id} player={player} publishInteraction={!(session && player === localPlayer)} simulate={player === localPlayer ? simulateLocal : undefined} />)}</>;
+  return <PlayerAvatarResources>{registry.getAll().map((player) => <Player key={player.id} player={player} publishInteraction={!(session && player === localPlayer)} simulate={player === localPlayer ? simulateLocal : undefined} />)}</PlayerAvatarResources>;
 }

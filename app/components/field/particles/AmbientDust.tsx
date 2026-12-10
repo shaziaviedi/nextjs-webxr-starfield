@@ -11,7 +11,7 @@ export function AmbientDust({ config, visibleCount = config.count }: AmbientDust
   const particles = useMemo(() => createDustParticles(config), [config]);
 
   const extraUniforms = useMemo(() => ({ uFlowAmount: { value: flowAmount } }), [flowAmount]);
-  const { uniforms, onBeforeRender } = useFieldParticleUniforms(opacity, extraUniforms);
+  const { uniforms, defines, onBeforeRender } = useFieldParticleUniforms(opacity, extraUniforms);
 
   return (
     // shader moves them off their start spot, culling would hide them wrongly
@@ -24,6 +24,7 @@ export function AmbientDust({ config, visibleCount = config.count }: AmbientDust
           <bufferAttribute attach="attributes-aColor" args={[particles.colors, 3]} />
         </bufferGeometry>
         <shaderMaterial
+          defines={defines}
           vertexShader={dustVertexShader}
           fragmentShader={particleFragmentShader}
           uniforms={uniforms}

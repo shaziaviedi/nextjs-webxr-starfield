@@ -97,6 +97,7 @@ export const FIELD_STREAMS: FieldStreamConfig[] = [
   {
     // eye height, between lantern pair and violet cloud
     id: 'crossing',
+    pace: 'medium',
     count: 6500,
     referenceCount: 1300,
     center: [0, 2.5, -6],
@@ -121,6 +122,7 @@ export const FIELD_STREAMS: FieldStreamConfig[] = [
   {
     // way wider than the mass so it reads as the field bending, not an orbit
     id: 'mass-wake',
+    pace: 'fast',
     count: 4500,
     referenceCount: 900,
     center: [0, 3, -13],
@@ -143,6 +145,7 @@ export const FIELD_STREAMS: FieldStreamConfig[] = [
   {
     // almost vertical, left side
     id: 'standing-loop',
+    pace: 'medium',
     count: 4185,
     referenceCount: 900,
     center: [-6, 2, 0],
@@ -164,6 +167,7 @@ export const FIELD_STREAMS: FieldStreamConfig[] = [
   },
   {
     id: 'rear-current',
+    pace: 'fast',
     count: 3000,
     referenceCount: 1000,
     center: [2, 1.5, 6],
@@ -207,3 +211,37 @@ export const FIELD_STREAMS: FieldStreamConfig[] = [
     seed: 307,
   },
 ];
+
+
+const additionalCurrents: Pick<FieldStreamConfig, 'id' | 'center' | 'radii' | 'tilt' | 'period' | 'pace' | 'spread'>[] = [
+  { id: 'high-vault', center: [4, 18, -12], radii: [30, 13], tilt: [0.35, -0.3, 0.3], period: 720, pace: 'slow', spread: 1.3 },
+  { id: 'lower-tide', center: [-8, -16, -6], radii: [23, 11], tilt: [-0.4, 0.5, -0.2], period: -460, pace: 'medium', spread: 1 },
+  { id: 'right-fold', center: [24, 4, -8], radii: [12, 8], tilt: [0.3, 0.2, 1.1], period: 230, pace: 'fast', spread: 0.55 },
+  { id: 'left-river', center: [-26, 0, -14], radii: [19, 10], tilt: [0.6, -0.4, 0.7], period: -380, pace: 'medium', spread: 0.85 },
+  { id: 'behind-wake', center: [0, 7, 23], radii: [22, 9], tilt: [0.6, 0.3, -0.35], period: -260, pace: 'fast', spread: 0.6 },
+  { id: 'deep-braid', center: [10, -2, -38], radii: [25, 15], tilt: [-0.6, 0.7, 0.2], period: 850, pace: 'slow', spread: 1.5 },
+  { id: 'near-eddy', center: [7, 4, 4], radii: [5, 3], tilt: [0.8, -0.2, 0.5], period: 150, pace: 'medium', spread: 0.32 },
+  { id: 'low-eddy', center: [-8, -5, 10], radii: [7, 4], tilt: [-0.7, 0.4, -0.5], period: -190, pace: 'fast', spread: 0.4 },
+  { id: 'diagonal-surge', center: [-3, 8, -17], radii: [33, 7], tilt: [0.5, -0.6, 0.8], period: 210, pace: 'surge', spread: 0.28 },
+  { id: 'rear-surge', center: [10, -6, 18], radii: [28, 6], tilt: [-0.6, 0.8, -0.4], period: -240, pace: 'surge', spread: 0.3 },
+];
+
+FIELD_STREAMS.push(...additionalCurrents.map((current, index): FieldStreamConfig => ({
+  ...current,
+  trailStrideMultiplier: 2,
+  count: 1800,
+  referenceCount: 600,
+  flatness: 0.4,
+  waveAmplitude: current.pace === 'surge' ? 0.65 : 1.2,
+  waveFrequency: 2 + index % 3,
+  clumping: 4 + index % 4,
+  colors: index % 2 ? [PALETTE.paleViolet, PALETTE.coolBlue] : [PALETTE.coolBlue, PALETTE.white],
+  accentColor: PALETTE.warm,
+  accentChance: 0.025,
+  minSize: 0.035,
+  maxSize: current.pace === 'slow' ? 0.11 : 0.085,
+  orbChance: 0.008,
+  orbSize: 0.16,
+  opacity: current.pace === 'surge' ? 0.55 : 0.65,
+  seed: 401 + index,
+})));

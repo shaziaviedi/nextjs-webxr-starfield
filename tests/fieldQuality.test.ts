@@ -20,7 +20,7 @@ const artworkHashes: Record<string, string> = {
 };
 
 test('all original particle positions, colours, sizes, glow seeds, and stream progress remain byte-identical', () => {
-  for (const config of FIELD_STREAMS) {
+  for (const config of FIELD_STREAMS.filter((config) => artworkHashes[config.id])) {
     const particles = createStreamParticles(config), hash = createHash('sha256');
     for (const array of Object.values(particles)) {
       const prefix = array.subarray(0, config.referenceCount! * (array.length / config.count));
@@ -44,7 +44,7 @@ test('quality budgets increase streams preferentially and never exceed allocated
     const streams = FIELD_STREAMS.reduce((sum, c) => sum + particleCount(c, 'streams', quality), 0);
     return dust + streams;
   });
-  assert.deepEqual(totals, [12100, 25450, 37185]);
+  assert.deepEqual(totals, [18100, 37450, 55185]);
   FIELD_STREAMS.forEach((config) => assert.equal(particleCount(config, 'streams', 'high'), config.count));
   DUST_VOLUMES.forEach((config) => assert.equal(particleCount(config, 'dust', 'high'), config.count));
 });

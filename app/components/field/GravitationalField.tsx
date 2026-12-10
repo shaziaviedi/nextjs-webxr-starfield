@@ -1,4 +1,4 @@
-// density only changes draw ranges; all nine fields keep their paths
+// Density changes draw ranges; stream paths stay on the GPU.
 
 import { DUST_VOLUMES, FIELD_STREAMS } from '../../data/fieldParticles';
 import { particleCount } from '../../data/fieldQuality';

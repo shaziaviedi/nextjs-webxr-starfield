@@ -18,13 +18,13 @@ export function XRInteractionRuntime() {
   useEffect(() => {
     if (!session) return;
     interactionStore.remove(localPlayer.interactionSourceId, true);
-    const suspend = () => { if (session.visibilityState !== 'visible') runtime.reset(); };
-    const reset = () => runtime.reset();
+    const suspend = () => { if (session.visibilityState !== 'visible') { runtime.reset(); localPlayer.avatar.reset(); } };
+    const reset = () => { runtime.reset(); localPlayer.avatar.reset(); };
     session.addEventListener('visibilitychange', suspend);
     session.addEventListener('end', reset);
     reference?.addEventListener('reset', reset);
     return () => {
-      runtime.reset();
+      reset();
       session.removeEventListener('visibilitychange', suspend);
       session.removeEventListener('end', reset);
       reference?.removeEventListener('reset', reset);
@@ -37,6 +37,7 @@ export function XRInteractionRuntime() {
     origin?.updateWorldMatrix(true, false);
     runtime.step(frame, originReferenceSpace, origin?.matrixWorld ?? identity, session?.inputSources ?? [], delta,
       Boolean(session && session.visibilityState === 'visible'));
+    if (session) localPlayer.avatar.writeTrackedFrame(runtime.getPose('body'), runtime.getPose('left'), runtime.getPose('right'));
   }, -0.4);
 
   return process.env.NODE_ENV === 'development' ? <XRInputMonitor runtime={runtime} /> : null;

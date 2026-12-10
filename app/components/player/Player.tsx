@@ -1,9 +1,10 @@
 import { useFrame } from '@react-three/fiber';
 import { useEffect } from 'react';
+import { PlayerAvatar } from './PlayerAvatar';
 import { interactionStore } from '../../simulation/interactionStore';
 import type { Player as PlayerModel } from '../../simulation/player/Player';
 
-// no avatar yet; just step the model and publish its interaction source
+// Simulation and repulsion stay independent of the avatar presentation.
 export function Player({ player, simulate, publishInteraction = true }: { player: PlayerModel; publishInteraction?: boolean; simulate?: (player: PlayerModel, delta: number) => void }) {
   useEffect(() => () => interactionStore.remove(player.interactionSourceId), [player]);
 
@@ -19,5 +20,5 @@ export function Player({ player, simulate, publishInteraction = true }: { player
     else interactionStore.remove(player.interactionSourceId, true);
   }, -0.5);
 
-  return null;
+  return <PlayerAvatar player={player} />;
 }

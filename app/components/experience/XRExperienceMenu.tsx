@@ -4,6 +4,8 @@ import { useRef, useState } from 'react';
 import { Group } from 'three';
 import { INSTRUCTIONS } from '../../experience/instructions';
 import { placeInstructionAccess, placeWorldPanel, XR_INSTRUCTION_ACCESS } from '../../experience/xrPanel';
+import { useFieldQuality } from '../field/quality/FieldQualityProvider';
+import { nextStreamMotion } from '../../data/streamMotion';
 import { usePlayers } from '../player/PlayerProvider';
 import { useExperience } from './ExperienceProvider';
 import { useWorldText } from './useWorldText';
@@ -19,6 +21,7 @@ function MenuButton({ label, x = 0, y = 0, onSelect }: { label: string; x?: numb
 
 function XRMenu() {
   const { instructionsOpen, setInstructionsOpen, exitVR, error, movementHint } = useExperience();
+  const { motion, setMotion } = useFieldQuality();
   const { muted, setMuted } = usePlayers();
   const { gl } = useThree();
   const group = useRef<Group>(null);
@@ -47,6 +50,7 @@ function XRMenu() {
         <MenuButton x={-0.53} y={-0.5} label="Close instructions" onSelect={() => setInstructionsOpen(false)} />
         <MenuButton x={0} y={-0.5} label={muted ? 'Unmute sound' : 'Mute sound'} onSelect={() => setMuted(!muted)} />
         <MenuButton x={0.53} y={-0.5} label="Exit VR" onSelect={exitVR} />
+        <MenuButton y={-0.72} label={`Motion: ${motion}`} onSelect={() => setMotion(nextStreamMotion(motion))} />
         {error && <mesh position={[0, -0.86, 0]}><planeGeometry args={[1.5, 0.12]} /><meshBasicMaterial map={notice} toneMapped={false} /></mesh>}
       </>}
     </group>

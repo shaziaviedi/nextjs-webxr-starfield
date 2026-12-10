@@ -2,6 +2,7 @@
 
 import type { Dispatch, ReactNode, SetStateAction } from 'react';
 import { createContext, useContext, useMemo, useState } from 'react';
+import type { StreamMotionPreset } from '../../../data/streamMotion';
 import type { GlowSelection } from '../../../data/bioluminescence';
 import type { FieldQuality, QualitySelection } from '../../../data/fieldQuality';
 
@@ -18,6 +19,8 @@ export type FieldPerformance = {
   textures: number;
 };
 type QualityContext = {
+  motion: StreamMotionPreset;
+  setMotion: Dispatch<SetStateAction<StreamMotionPreset>>;
   selection: QualitySelection;
   glow: GlowSelection;
   setGlow: Dispatch<SetStateAction<GlowSelection>>;
@@ -35,6 +38,7 @@ type QualityContext = {
 const Context = createContext<QualityContext | null>(null);
 
 export function FieldQualityProvider({ children }: { children: ReactNode }) {
+  const [motion, setMotion] = useState<StreamMotionPreset>('dynamic');
   const [glow, setGlow] = useState<GlowSelection>('rich');
   const [selection, setSelection] = useState<QualitySelection>('auto');
   const [autoQuality, setAutoQuality] = useState<FieldQuality>('balanced');
@@ -42,7 +46,7 @@ export function FieldQualityProvider({ children }: { children: ReactNode }) {
   const [xrQuality, setXRQuality] = useState<'quest' | 'low'>('quest');
   const [performance, setPerformance] = useState<FieldPerformance | null>(null);
   const quality = xrActive ? selection === 'low' ? 'low' : xrQuality : selection === 'auto' ? autoQuality : selection;
-  const value = useMemo(() => ({ selection, setSelection, glow, setGlow, quality, autoQuality, setAutoQuality, xrActive, setXRActive, xrQuality, setXRQuality, performance, setPerformance }), [selection, glow, quality, autoQuality, xrActive, xrQuality, performance]);
+  const value = useMemo(() => ({ motion, setMotion, selection, setSelection, glow, setGlow, quality, autoQuality, setAutoQuality, xrActive, setXRActive, xrQuality, setXRQuality, performance, setPerformance }), [motion, selection, glow, quality, autoQuality, xrActive, xrQuality, performance]);
   return <Context.Provider value={value}>{children}</Context.Provider>;
 }
 

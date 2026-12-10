@@ -1,4 +1,5 @@
 import { Matrix4, Quaternion, Vector3 } from 'three';
+import { AVATAR_FINGERTIPS, PLAYER_AVATAR } from '../../data/playerAvatar';
 import { XR_INTERACTION } from '../../data/xrInteraction';
 import type { XRInteractionSettings } from '../../data/xrInteraction';
 import type { createInteractionStore } from '../interactionStore';
@@ -14,6 +15,7 @@ function createSlot(side: Side) {
   return {
     id: `xr:local:${side}`, tracked: false, kind: 'body' as Kind,
     input: undefined as XRInputSource | undefined,
+    tips: Array.from({ length: side === 'body' ? 0 : 5 }, () => ({ tracked: false, position: new Vector3() })),
     previous: new Vector3(), filtered: new Vector3(), position: new Vector3(), orientation: new Quaternion(), speed: 0,
   };
 }
@@ -35,6 +37,7 @@ export function createXRInteractions(registry: Registry, settings: XRInteraction
     slot.tracked = false;
     slot.input = undefined;
     slot.speed = 0;
+    for (const tip of slot.tips) tip.tracked = false;
   };
   const reset = () => { sides.forEach(release); candidates.clear(); inputs = []; };
   const readTransform = (pose: XRPose | null | undefined) => {
@@ -149,6 +152,18 @@ export function createXRInteractions(registry: Registry, settings: XRInteraction
           local.copy(candidate.position);
           rotation.copy(candidate.orientation);
           publish(side, candidate.status.kind, selected, origin, delta);
+          const slot = slots[side];
+          for (let i = 0; i < slot.tips.length; i++) {
+            const tip = slot.tips[i];
+            tip.tracked = false;
+            const joint = selected.hand?.get(AVATAR_FINGERTIPS[i]);
+            if (!slot.tracked || !joint || typeof frame.getJointPose !== 'function') continue;
+            try {
+              if (!readTransform(frame.getJointPose(joint, reference)) || local.distanceToSquared(candidate.position) > PLAYER_AVATAR.maximumFingerReach ** 2) continue;
+              tip.position.copy(local).sub(candidate.position).applyQuaternion(originRotation).add(slot.position);
+              tip.tracked = true;
+            } catch { /* Optional joints can disappear independently of the palm. */ }
+          }
         }
       } catch {
         // A reference-space reset can invalidate poses for a frame.

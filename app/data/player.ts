@@ -1,6 +1,6 @@
 import type { Vec3 } from '../types/field';
 
-// metres and seconds; ground and player remain invisible
+// metres and seconds; the movement capsule is independent of avatar glow
 export const PLAYER_SETTINGS = {
   spawn: [0, 0, 4] as Vec3,
   groundLevel: 0,

@@ -11,7 +11,7 @@ export function XRMovementHint({ hint }: { hint: MovementHint }) {
   const mesh = useRef<Mesh>(null);
   const born = useRef<number | null>(null);
   const leaving = useRef<number | null>(null);
-  const texture = useWorldText([hint.text], { backingOpacity: XR_DIALOGUE.backingOpacity });
+  const texture = useWorldText([hint.text], { dialogue: true });
   useFrame((state) => {
     if (!mesh.current || !gl.xr.isPresenting) return;
     if (born.current === null) {

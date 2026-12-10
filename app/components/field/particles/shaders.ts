@@ -1,31 +1,8 @@
+import { PARTICLE_DETAIL } from '../../../data/particleDetail';
+import { STREAM_MOTION } from '../../../data/streamMotion';
 import { bioluminescenceGLSL } from './bioluminescence';
 
-// particle movement is done here on the gpu, way cheaper than js for this many
-
-const vertexHeader = /* glsl */ `
-  ${bioluminescenceGLSL}
-  uniform float uTime;
-  uniform float uScale;        // metres -> pixels
-  uniform float uFadeStart;
-  uniform float uFadeEnd;
-  uniform float uMaxPointSize;
-  uniform float uParticleSizeMultiplier;
-  uniform float uMinimumPointSize;
-  uniform float uMinimumVisibility;
-  uniform vec3 uLaunchOrigin;
-  uniform float uLaunchPulse;
-  uniform vec3 uCaptureOrigin;
-  uniform float uCaptureGlow;
-
-  attribute float aSize;
-  attribute float aSeed;
-  attribute vec3 aColor;
-
-  varying vec3 vColor;
-  varying float vAlpha;
-  varying float vEmission;
-  varying float vHaloScale;
-
+export const particleInteractionGLSL = /* glsl */ `
   uniform int uInteractionCount;
   uniform sampler2D uInteractionTexture;
   uniform vec2 uInteractionTextureSize;
@@ -66,6 +43,39 @@ const vertexHeader = /* glsl */ `
   }
 `;
 
+// particle movement is done here on the gpu, way cheaper than js for this many
+
+const vertexHeader = /* glsl */ `
+  ${bioluminescenceGLSL}
+  uniform float uTime;
+  uniform float uScale;        // metres -> pixels
+  uniform float uFadeStart;
+  uniform float uFadeEnd;
+  uniform float uMaxPointSize;
+  uniform float uParticleSizeMultiplier;
+  uniform float uMinimumPointSize;
+  uniform float uMinimumVisibility;
+  uniform vec3 uLaunchOrigin;
+  uniform float uLaunchPulse;
+  uniform vec3 uCaptureOrigin;
+  uniform float uCaptureGlow;
+
+  attribute float aSize;
+  attribute float aSeed;
+  attribute vec3 aColor;
+
+  varying vec3 vColor;
+  varying float vAlpha;
+  varying float vEmission;
+  varying float vHaloScale;
+  varying vec2 vStreakDirection;
+  varying float vStreakLength;
+  varying float vSpriteExpansion;
+  varying vec2 vDetail;
+
+  ${particleInteractionGLSL}
+`;
+
 // shared end of both vertex shaders, needs "p" and "brightness" set
 const vertexFinish = /* glsl */ `
   vec4 worldPosition = modelMatrix * vec4(p, 1.0);
@@ -82,8 +92,27 @@ const vertexFinish = /* glsl */ `
   float subPixelDim = clamp(pixelSize / uMinimumPointSize, uMinimumVisibility, 1.0);
   float pointSize = clamp(pixelSize, uMinimumPointSize, uMaxPointSize);
   float haloScale = mix(1.0, uHaloSize, clamp(uBloomStrength * (0.25 + reaction), 0.0, 1.0));
-  gl_PointSize = min(pointSize * haloScale, uMaxPointSize);
-  vHaloScale = gl_PointSize / pointSize;
+  float basePointSize = min(pointSize * haloScale, uMaxPointSize);
+  gl_PointSize = basePointSize;
+  vStreakDirection = vec2(1.0, 0.0);
+  vStreakLength = 0.0;
+  vSpriteExpansion = 1.0;
+  #ifdef STREAM_PARTICLE
+    // Velocity streaks share the point sprite; interaction ribbons keep sampled history.
+    if (uStreamStreaks > 0.0) {
+      vec3 velocity = mat3(viewMatrix * modelMatrix) * particleVelocity(uTime);
+      float exposure = ${STREAM_MOTION.streakExposure} * uStreamStreaks;
+      vec2 projected = vec2(velocity.x * projectionMatrix[0][0] / projectionMatrix[1][1], -velocity.y);
+      float travel = min(length(projected) * exposure, ${STREAM_MOTION.maximumStreakLength});
+      float streakPixels = travel * uScale / distanceToCamera;
+      float expansion = min(${STREAM_MOTION.maximumSpriteExpansion}, 1.0 + 2.0 * streakPixels / max(basePointSize, 1.0));
+      gl_PointSize = min(basePointSize * expansion, uMaxPointSize);
+      vSpriteExpansion = gl_PointSize / max(basePointSize, 1.0);
+      vStreakDirection = projected / max(length(projected), 0.00001);
+      vStreakLength = min(streakPixels / max(basePointSize, 1.0), (vSpriteExpansion - 1.0) * 0.5);
+    }
+  #endif
+  vHaloScale = basePointSize / pointSize;
 
   float breathing = 0.92 + 0.05 * sin(dot(p, vec3(0.17, 0.11, 0.13)) - uTime * 0.45)
     + 0.03 * sin(uTime * 0.35 + aSeed * 6.28);
@@ -95,8 +124,13 @@ const vertexFinish = /* glsl */ `
   float captureGlow = (1.0 - smoothstep(0.0, 3.5, distance(worldPosition.xyz, uCaptureOrigin))) * uCaptureGlow;
   float feedback = launchGlow * 1.4 + captureGlow * 0.4;
   vColor = aColor * (1.0 + feedback * 0.3);
-  vEmission = min(uMaximumEmission, (brightness * uAmbientBrightness * glowResponse(activation) + feedback) * breathing);
+  float individuality = 1.0 + (aSeed * 2.0 - 1.0) * ${PARTICLE_DETAIL.brightnessVariation};
+  vDetail = vec2(aSeed, reaction);
+  vEmission = min(uMaximumEmission, (brightness * uAmbientBrightness * glowResponse(activation) + feedback) * breathing * individuality);
   vAlpha = vEmission * distanceFade * subPixelDim;
+  #ifdef STREAM_PARTICLE
+    vAlpha *= streamVisibility(uTime);
+  #endif
 `;
 
 export const dustMotion = /* glsl */ `
@@ -125,11 +159,28 @@ export const streamMotion = /* glsl */ `
   uniform float uWaveAmp;
   uniform float uWaveFreq;
   uniform float uClumping;
+  uniform float uMotionRate;
+  uniform float uMotionOffset;
+  uniform float uStreamStreaks;
+  uniform float uSurge;
+  uniform float uSurgePhase;
+  uniform float uSurgeVisibility;
   attribute float aProgress;
   attribute vec3 aOffset;
 
+  float streamProgress(float t) {
+    float variation = 1.0 + (aSeed * 2.0 - 1.0) * ${STREAM_MOTION.particleSpeedVariation};
+    return fract(aProgress + (t * uMotionRate + uMotionOffset) * uSpeed * variation);
+  }
+  float streamVisibility(float t) {
+    if (uSurge < 0.5) return 1.0;
+    float cycle = cos((t / ${STREAM_MOTION.surgePeriod}.0 + uSurgePhase) * 6.28318530718);
+    float pulse = smoothstep(${Math.cos(Math.PI * STREAM_MOTION.surgeDuration / STREAM_MOTION.surgePeriod).toFixed(6)}, ${Math.cos(Math.PI * (STREAM_MOTION.surgeDuration - 2) / STREAM_MOTION.surgePeriod).toFixed(6)}, cycle);
+    float packet = pow(0.5 + 0.5 * cos((streamProgress(t) - aSeed * 0.12) * 6.28318530718), 12.0);
+    return mix(1.0, pulse * packet * uSurgeVisibility, uSurge);
+  }
   vec3 particlePosition(float t) {
-    float progress = fract(aProgress + t * uSpeed);
+    float progress = streamProgress(t);
     float angle = progress * 6.28318530718;
     vec3 p = vec3(
       cos(angle) * uRadii.x,
@@ -139,6 +190,14 @@ export const streamMotion = /* glsl */ `
     float swell = 1.0 + 0.35 * sin(angle * 3.0 + t * 0.07 + aSeed * 6.28);
     p += aOffset * swell;
     return uRotation * p + uCenter;
+  }
+  vec3 particleVelocity(float t) {
+    float angle = streamProgress(t) * 6.28318530718;
+    float angularSpeed = uSpeed * uMotionRate * 6.28318530718
+      * (1.0 + (aSeed * 2.0 - 1.0) * ${STREAM_MOTION.particleSpeedVariation});
+    vec3 tangent = vec3(-sin(angle) * uRadii.x, cos(angle * uWaveFreq) * uWaveAmp * uWaveFreq, cos(angle) * uRadii.y);
+    vec3 swell = aOffset * 0.35 * cos(angle * 3.0 + t * 0.07 + aSeed * 6.28) * (3.0 * angularSpeed + 0.07);
+    return uRotation * (tangent * angularSpeed + swell);
   }
 `;
 
@@ -153,12 +212,18 @@ export const dustVertexShader = /* glsl */ `
 `;
 
 export const streamVertexShader = /* glsl */ `
+  #define STREAM_PARTICLE
   ${vertexHeader}
   ${streamMotion}
   void main() {
     vec3 p = particlePosition(uTime);
-    float angle = fract(aProgress + uTime * uSpeed) * 6.28318530718;
-    float brightness = 0.45 + 0.55 * pow(0.5 + 0.5 * sin(angle * uClumping - uTime * 0.12), 2.0);
+    float angle = streamProgress(uTime) * 6.28318530718;
+    float band = 0.5 + 0.5 * sin(angle * uClumping - uTime * 0.12);
+    float brightness = 0.45 + 0.55 * band * band;
+    #if PARTICLE_DETAIL > 0
+      float filament = sin(angle * (uClumping + 7.0) + dot(aOffset, vec3(1.7, 0.8, 1.2)) - uTime * 0.24);
+      brightness *= 1.0 + filament * ${PARTICLE_DETAIL.filamentStrength};
+    #endif
     ${vertexFinish}
   }
 `;
@@ -171,18 +236,52 @@ export const particleFragmentShader = /* glsl */ `
   varying float vAlpha;
   varying float vEmission;
   varying float vHaloScale;
+  varying vec2 vStreakDirection;
+  varying float vStreakLength;
+  varying float vSpriteExpansion;
+  varying vec2 vDetail;
 
   void main() {
-    float distanceFromCentre = length(gl_PointCoord - vec2(0.5));
-
-    float radius = distanceFromCentre * vHaloScale;
-    float halo = pow(1.0 - smoothstep(0.0, 0.5, radius), 2.0);
-    float core = 1.0 - smoothstep(0.035, 0.18, radius);
-    float skirt = exp(-distanceFromCentre * distanceFromCentre * 22.0)
-      * (1.0 - smoothstep(0.32, 0.5, distanceFromCentre));
+    vec2 coordinate = (gl_PointCoord - vec2(0.5)) * vSpriteExpansion;
+    float radius = length(coordinate) * vHaloScale;
+    float seed = vDetail.x;
+    float reaction = vDetail.y;
+    float halo = 1.0 - smoothstep(0.0, 0.5, radius);
+    halo *= halo;
+    float coreRadius = mix(0.14, 0.19, seed);
+    float aa = min(0.04, max(0.004, fwidth(radius)));
+    float core = 1.0 - smoothstep(coreRadius * 0.25 - aa, coreRadius + aa, radius);
+    float r2 = dot(coordinate, coordinate);
+    float skirt = (1.0 / (1.0 + r2 * 22.0));
+    skirt *= skirt * (1.0 - smoothstep(0.28, 0.5, length(coordinate)));
+    float membrane = 0.0;
+    #if PARTICLE_DETAIL > 0
+      float cellRadius = radius * (1.0 + (seed - 0.5) * 0.16);
+      membrane = smoothstep(0.17, 0.25, cellRadius) * (1.0 - smoothstep(0.25, 0.36, cellRadius));
+      membrane *= ${PARTICLE_DETAIL.membraneStrength} * (0.25 + reaction * 0.75);
+    #endif
+    #if PARTICLE_DETAIL > 1
+      vec2 cell = coordinate * vec2(1.0 + seed * 0.2, 1.0 - seed * 0.15);
+      float lobes = cell.x * cell.x - cell.y * cell.y;
+      membrane *= 1.0 + lobes * 1.5;
+    #endif
+    #if PARTICLE_DETAIL > 2
+      float inner = 1.0 - smoothstep(0.0, 0.075, radius);
+      core += inner * 0.12 * (0.5 + seed * 0.5);
+    #endif
+    float streak = 0.0;
+    if (vStreakLength > 0.001) {
+      float along = dot(coordinate, vStreakDirection);
+      vec2 perpendicular = coordinate - vStreakDirection * along;
+      float across2 = dot(perpendicular, perpendicular);
+      float profile = 1.0 / (1.0 + across2 * 110.0);
+      streak = profile * profile * smoothstep(-vStreakLength, 0.0, along)
+        * (1.0 - smoothstep(-0.02, 0.02, along));
+    }
     float excess = max(0.0, vEmission - uBloomThreshold);
     float bloom = excess / (1.0 + excess) * uBloomStrength;
-    float glow = halo * 0.65 + core * 0.55 + skirt * bloom * 0.3;
+    float glow = halo * 0.52 + core * (0.64 + reaction * ${PARTICLE_DETAIL.reactiveCoreGain})
+      + membrane + skirt * bloom * 0.22 + streak * ${STREAM_MOTION.streakBrightness};
 
     gl_FragColor = vec4(vColor, glow * vAlpha * uOpacity);
 

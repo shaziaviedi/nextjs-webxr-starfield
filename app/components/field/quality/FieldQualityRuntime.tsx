@@ -5,10 +5,12 @@ import { DUST_VOLUMES, FIELD_STREAMS } from '../../../data/fieldParticles';
 import { particleCount } from '../../../data/fieldQuality';
 import { createQualityGovernor } from '../../../simulation/qualityGovernor';
 import { useFieldQuality } from './FieldQualityProvider';
+import { particleTrailHistory } from '../../../simulation/particleTrailHistory';
 import { xrFrameBudget } from '../../../simulation/xr/frameBudget';
 
 export function FieldQualityRuntime() {
-  const { selection, quality, autoQuality, setAutoQuality, setXRActive, setPerformance, setXRQuality } = useFieldQuality();
+  const { motion, selection, quality, autoQuality, setAutoQuality, setXRActive, setPerformance, setXRQuality } = useFieldQuality();
+  useEffect(() => { particleTrailHistory.reset(); }, [motion]);
   const session = useXR((state) => state.session);
   const frameRate = useXR((state) => state.frameRate);
   const governor = useMemo(createQualityGovernor, []);

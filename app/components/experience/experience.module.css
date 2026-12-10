@@ -52,7 +52,8 @@
 .controlList dt { color: #e4e0ed; }
 .controlList dd { margin: 2px 0 0; color: #aaa6b8; }
 .movementHint { position: absolute; bottom: max(84px, calc(env(safe-area-inset-bottom) + 76px)); left: 24px; right: 24px; z-index: 8; pointer-events: none; text-align: center; }
-.hintMessage { display: inline-block; max-width: 440px; color: #c5c1ce; font-size: 14px; font-weight: 300; line-height: 1.7; letter-spacing: 0.02em; animation-timing-function: ease; animation-fill-mode: both; text-shadow: 0 1px 8px #030308; }
+.hintMessage { position: relative; isolation: isolate; display: inline-block; max-width: 480px; padding: 8px 18px; color: #eee9f7; font-size: clamp(17px, 1.4vw, 19px); font-weight: 400; line-height: 1.6; letter-spacing: 0.02em; animation-timing-function: ease; animation-fill-mode: both; text-shadow: 0 1px 5px #030308, 0 0 12px rgba(184, 168, 255, 0.18); }
+.hintMessage::before { content: ''; position: absolute; inset: -4px -16px; z-index: -1; border-radius: 50%; background: rgba(101, 92, 116, 0.2); box-shadow: 0 0 24px 10px rgba(184, 168, 255, 0.09); filter: blur(14px); }
 .dialogueEntering { animation-name: dialogue-in; }
 .dialogueLeaving { animation-name: dialogue-out; }
 @keyframes dialogue-in { from { opacity: 0; } to { opacity: 1; } }
